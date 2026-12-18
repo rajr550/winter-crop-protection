@@ -37,6 +37,19 @@ quit
 
 The worker asks for approval before updating either value. Each session starts fresh. The offline check has no live switch. The separate worker and Bedrock demo require an explicit `--allow-aws` flag for live AWS access.
 
+## One live Bedrock message
+
+Use [the Bedrock test](agent/bedrock_trial.py) for synthetic resource reports only. It sends the example to Amazon Nova Micro in us-east-1 through the existing Converse router. The test allows one inference request, up to 256 output tokens, with SDK retries disabled. It prints the AWS request ID, token usage, validated decision and local worker response. It does not send a message to SQS or save a resource change.
+
+The one-time test credentials are removed at the end of the operator-run trial. For future runs use a non-root identity with bedrock:InvokeModel on `arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0` and the same credential sources as the SQS trial. Each live run can incur charges.
+
+~~~powershell
+$env:PYTHONPATH = ".localdeps"
+python -X utf8 -m agent.bedrock_trial --allow-aws
+~~~
+
+Add `--text "Only 700 litres of water remain and my pump has stopped working"` to try another report. Compare the extracted amounts and equipment status with your message before trusting a proposal. To test the worker offline instead, run `python -X utf8 -m agent.aws_check --chat`.
+
 ## One-time live SQS trial
 
 The [trial](agent/aws_trial.py) creates two randomly named, encrypted FIFO queues in Mumbai (ap-south-1). It sends three synthetic events, runs the local worker, checks the replies and deletes both queues. Existing queues and the production worker configuration are left alone. AWS usage may incur costs.
