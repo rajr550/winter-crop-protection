@@ -39,6 +39,29 @@
         "reviewed": {
           "title": "Reviewed",
           "type": "boolean"
+        },
+        "equipment": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "sprayer",
+                  "tractor",
+                  "heater",
+                  "generator",
+                  "irrigation_line",
+                  "pump"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equipment"
         }
       },
       "required": [

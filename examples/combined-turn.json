@@ -1,0 +1,56 @@
+{
+  "prompt": {
+    "type": "CONFIRMATION_REQUEST",
+    "message_id": "cd25e623-08ad-5145-91f6-8b4b29ffe379",
+    "conversation_id": "00000000-0000-4000-8000-000000000107",
+    "confirmation_id": "4a84a06d-807d-5bff-a0be-aef31b1e11de",
+    "content": "Save this change? Water (L) — 2000, Workers — 2, Budget (₹) — 500, Electricity (hours) — 2\nFinish by 18/12 17:55 IST\nExclude tractor",
+    "change": {
+      "water_litres": 2000.0,
+      "workers": 2,
+      "budget_inr": 500.0,
+      "electricity_hours": 2.0
+    },
+    "resource_version": 5,
+    "expires_at": "2026-12-18T11:55:53.718692+00:00",
+    "seq": 2
+  },
+  "reply": {
+    "type": "AGENT_MESSAGE",
+    "message_id": "0a7006a0-b989-50c2-a997-1f7db150647c",
+    "conversation_id": "00000000-0000-4000-8000-000000000107",
+    "language": "en",
+    "content": "Resource updated. [SIMULATION] Frost risk — high (Earlier onset, Temperature drop). Expected start — 18/12 20:10 IST. Expected end — 19/12 00:10 IST. Pending tasks\nFinish by 18/12 17:55 IST\nExclude tractor\n1. Wheat #000103 — Verify the water supply (18/12 17:55 IST)\n   Pump available — Yes, Workers — 1, Electricity (hours) — 0.5\n2. Tomato #000104 — Check the available cover area (18/12 17:55 IST)\n   Workers — 1, Cover (acres) — 0.5\nEstimated cost ₹150\nRemaining risks — SIMULATION ONLY",
+    "suggested_replies": [],
+    "actions": [],
+    "references": [
+      {
+        "source": "SIMULATION ONLY",
+        "district": "Jaipur",
+        "state": "Rajasthan",
+        "crop": "Wheat",
+        "stage": "Seedling",
+        "published": "2026-12-18",
+        "action": "Verify the water supply",
+        "reviewed": true,
+        "equipment": [
+          "pump"
+        ]
+      },
+      {
+        "source": "SIMULATION ONLY",
+        "district": "Jaipur",
+        "state": "Rajasthan",
+        "crop": "Tomato",
+        "stage": "Fruiting",
+        "published": "2026-12-18",
+        "action": "Check the available cover area",
+        "reviewed": true,
+        "equipment": []
+      }
+    ],
+    "plan_id": "8390f1e2-b8c5-5fd4-83b3-f5c939bbba7d",
+    "plan_version": 1,
+    "seq": 4
+  }
+}

@@ -48,7 +48,8 @@ class Cases(unittest.TestCase):
         self.assertEqual(frame["plan_version"], 4)
         self.assertEqual(f.data["resources"]["version"], 6)
         self.assertEqual(f.data["resources"]["resources"]["water_litres"], 8000)
-        self.assertEqual(f.data["plan"]["tasks"][0]["required_resources"], {})
+        for task in f.data["plan"]["tasks"]:
+            self.assertFalse(task["required_resources"].get("pump_available"))
         self.assertIsNone(self.run_event(e))
         self.assertIsNone(
             self.run_event(
@@ -252,7 +253,7 @@ class Cases(unittest.TestCase):
         for change in (
             {"workers": -1},
             {"pump_available": 1},
-            {"water_litres": 5, "workers": 1},
+            {"water_litres": 5, "workers": 1.5},
             {"url": "bad"},
         ):
             with self.assertRaises(ValidationError):
@@ -324,8 +325,12 @@ class Parallel(unittest.TestCase):
             thread.join()
         self.assertEqual(replies[0]["plan_version"], 1)
         self.assertIsNone(b.agent.process(first))
-        prompt = a.chat("pump failed")
+        prompt = a.chat("pump failed, time 40 min, water 500")
+        a.agent.store = dbs[1]
         self.assertEqual(a.chat(prompt=prompt)["plan_version"], 2)
+        self.assertEqual(a.data["resources"]["resources"]["water_litres"], 500)
+        self.assertIn("finish_by", dbs[0].limits(first))
+        self.assertEqual(dbs[1].limits(b.event()), {})
 
     @staticmethod
     def drop(con, schema):

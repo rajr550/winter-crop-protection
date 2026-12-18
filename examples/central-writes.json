@@ -2,16 +2,18 @@
   "previous_plan": {
     "tasks": [
       {
-        "task_id": "83963d21-dc62-5cf7-833a-5a50b2bd9972",
+        "task_id": "176e7658-5dfa-5d8d-b6eb-319403ef107e",
         "plot_id": "00000000-0000-4000-8000-000000000104",
         "priority": 1,
-        "action": "पंप की स्थिति जाँचें",
+        "action": "पानी की उपलब्धता जाँचें",
         "status": "PENDING",
-        "deadline": "2026-12-18T07:29:45.240469Z",
+        "deadline": "2026-12-18T13:40:53.657369Z",
         "required_resources": {
-          "pump_available": true
+          "pump_available": true,
+          "workers": 1,
+          "electricity_hours": 0.5
         },
-        "reason": "Simulation",
+        "reason": "खेत के जोखिम के अनुसार क्रम",
         "references": [
           {
             "source": "SIMULATION ONLY",
@@ -20,13 +22,16 @@
             "crop": "Tomato",
             "stage": "Fruiting",
             "published": "2026-12-18",
-            "action": "पंप की स्थिति जाँचें",
-            "reviewed": true
+            "action": "पानी की उपलब्धता जाँचें",
+            "reviewed": true,
+            "equipment": [
+              "pump"
+            ]
           }
         ]
       }
     ],
-    "estimated_cost_inr": 0.0,
+    "estimated_cost_inr": 100.0,
     "remaining_risks": [
       "SIMULATION ONLY"
     ],
@@ -39,11 +44,11 @@
   },
   "writes": [
     {
-      "operation_id": "58e92271-0915-536a-be36-e6bb5d75894e",
+      "operation_id": "3a3c4dc5-2429-559c-a787-16b5770b4f96",
       "body": {
         "pump_available": false,
         "resource_version": 5,
-        "confirmation_id": "b432e967-2c0c-57a4-9558-895d842b8a5b",
+        "confirmation_id": "9a7ef00e-d59f-59ef-8364-0df58391d1a8",
         "source": "farmer_confirmed"
       },
       "result": {
@@ -60,18 +65,21 @@
       }
     },
     {
-      "operation_id": "2ef5c4a6-252d-50f3-92c6-536baf5b7796",
+      "operation_id": "9d23bd34-8dfe-5873-8b90-0fe256ae2f38",
       "body": {
         "tasks": [
           {
-            "task_id": "1e193ae4-dc50-516e-bc3b-f1e748a37b3f",
+            "task_id": "134b2005-941d-5b03-bf97-2396c35de77b",
             "plot_id": "00000000-0000-4000-8000-000000000104",
             "priority": 1,
-            "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+            "action": "आवरण का क्षेत्र जाँचें",
             "status": "PENDING",
-            "deadline": "2026-12-18T07:29:45.240469Z",
-            "required_resources": {},
-            "reason": "Simulation",
+            "deadline": "2026-12-18T13:40:53.657369Z",
+            "required_resources": {
+              "workers": 1,
+              "protective_cover_acres": 0.5
+            },
+            "reason": "खेत के जोखिम के अनुसार क्रम",
             "references": [
               {
                 "source": "SIMULATION ONLY",
@@ -80,13 +88,14 @@
                 "crop": "Tomato",
                 "stage": "Fruiting",
                 "published": "2026-12-18",
-                "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
-                "reviewed": true
+                "action": "आवरण का क्षेत्र जाँचें",
+                "reviewed": true,
+                "equipment": []
               }
             ]
           }
         ],
-        "estimated_cost_inr": 0.0,
+        "estimated_cost_inr": 50.0,
         "remaining_risks": [
           "SIMULATION ONLY"
         ],
@@ -100,14 +109,17 @@
       "result": {
         "tasks": [
           {
-            "task_id": "1e193ae4-dc50-516e-bc3b-f1e748a37b3f",
+            "task_id": "134b2005-941d-5b03-bf97-2396c35de77b",
             "plot_id": "00000000-0000-4000-8000-000000000104",
             "priority": 1,
-            "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+            "action": "आवरण का क्षेत्र जाँचें",
             "status": "PENDING",
-            "deadline": "2026-12-18T07:29:45.240469Z",
-            "required_resources": {},
-            "reason": "Simulation",
+            "deadline": "2026-12-18T13:40:53.657369Z",
+            "required_resources": {
+              "workers": 1,
+              "protective_cover_acres": 0.5
+            },
+            "reason": "खेत के जोखिम के अनुसार क्रम",
             "references": [
               {
                 "source": "SIMULATION ONLY",
@@ -116,13 +128,14 @@
                 "crop": "Tomato",
                 "stage": "Fruiting",
                 "published": "2026-12-18",
-                "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
-                "reviewed": true
+                "action": "आवरण का क्षेत्र जाँचें",
+                "reviewed": true,
+                "equipment": []
               }
             ]
           }
         ],
-        "estimated_cost_inr": 0.0,
+        "estimated_cost_inr": 50.0,
         "remaining_risks": [
           "SIMULATION ONLY"
         ],
@@ -137,7 +150,7 @@
     {
       "operation_id": "9d270d54-0e12-5775-aa62-ece0420a372a",
       "body": {
-        "due_at": "2026-12-18T06:59:45.240469+00:00",
+        "due_at": "2026-12-18T13:10:53.657369+00:00",
         "reason": "CHECK_PENDING_TASKS"
       },
       "result": {

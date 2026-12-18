@@ -1,0 +1,206 @@
+{
+  "$defs": {
+    "Resources": {
+      "additionalProperties": false,
+      "properties": {
+        "pump_available": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pump Available"
+        },
+        "water_litres": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Water Litres"
+        },
+        "workers": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workers"
+        },
+        "budget_inr": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budget Inr"
+        },
+        "electricity_hours": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Electricity Hours"
+        },
+        "protective_cover_acres": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protective Cover Acres"
+        }
+      },
+      "title": "Resources",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "intent": {
+      "enum": [
+        "weather",
+        "risk",
+        "resources",
+        "change",
+        "plan",
+        "guidance",
+        "help",
+        "replan",
+        "preview",
+        "explain",
+        "clarify",
+        "reset"
+      ],
+      "title": "Intent",
+      "type": "string"
+    },
+    "topic": {
+      "default": "general",
+      "enum": [
+        "general",
+        "water",
+        "covers",
+        "equipment",
+        "timing",
+        "priority"
+      ],
+      "title": "Topic",
+      "type": "string"
+    },
+    "change": {
+      "$ref": "#/$defs/Resources"
+    },
+    "workers_delta": {
+      "default": 0,
+      "maximum": 100000,
+      "minimum": -100000,
+      "title": "Workers Delta",
+      "type": "integer"
+    },
+    "available_minutes": {
+      "anyOf": [
+        {
+          "maximum": 10080,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Available Minutes"
+    },
+    "cheaper": {
+      "default": false,
+      "title": "Cheaper",
+      "type": "boolean"
+    },
+    "feedback": {
+      "anyOf": [
+        {
+          "enum": [
+            "failed",
+            "rejected",
+            "infeasible",
+            "missed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Feedback"
+    },
+    "task_number": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Number"
+    },
+    "equipment_down": {
+      "anyOf": [
+        {
+          "enum": [
+            "sprayer",
+            "tractor",
+            "heater",
+            "generator",
+            "irrigation_line"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Equipment Down"
+    }
+  },
+  "required": [
+    "intent"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

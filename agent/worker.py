@@ -32,6 +32,10 @@ def aws(name):
 
 def model():
     provider = os.getenv("MODEL_PROVIDER", "bedrock")
+    if provider == "commands":
+        from .commands import Commands
+
+        return Commands()
     if provider == "bedrock":
         return Router(os.environ["BEDROCK_MODEL_ID"], bedrock=aws("bedrock-runtime"))
     if provider == "openai":

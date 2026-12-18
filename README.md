@@ -1,6 +1,15 @@
 # Winter Crop Protection · Member 2
 
-The Python worker consumes protocol 1.0 events, selects tools for farmer messages, validates plans, requests approval for resource changes, schedules checks and persists chat replies. The frontend is deferred. Member 1 owns central state and delivery to devices. Member 3 owns knowledge retrieval and agricultural optimisation.
+The Python worker consumes protocol 1.0 events, selects tools for farmer messages, validates plans, requests approval for resource changes, requests follow-ups and persists chat replies. Member 1 owns continuous monitoring, dashboard information, detecting changes, triggering events, scheduling and delivery to devices. Member 3 owns knowledge retrieval and agricultural optimisation. Member 2 only acts when S1 sends a turn or an event.
+
+## What the worker handles
+
+- Combine water, workers, power, pump status, cover area and budget in one versioned change. The farmer sees all differences and approves or refuses them together. Relative worker reports use the saved baseline.
+- Record incident-specific time limits, unavailable equipment and feedback on numbered tasks. Request revised options for failed, rejected, infeasible or overdue work. Explain priorities using S1 risk and the validated planner's reasons and sources.
+- Pass S1 weather changes and all at-risk plot stages and sowing dates to the planner. Compare up to 20 reviewed options by critical, high and moderate plot coverage, then total cost. Reject options exceeding aggregate capacities, deadlines or a requested price reduction. Report plots without actions.
+- Keep previews read-only for farm resources and plans. A conversation transcript is still retained. Missing growth stages, ambiguous changes and stale data prompt clarification or an uncertainty message.
+
+See [the combined conversation](examples/combined-turn.json) and [planner request](examples/combined-request.json).
 
 ## Run the demo
 
@@ -14,9 +23,35 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -X utf8 -m agent.demo --lang mr --chat
 ~~~
 
-For interactive use, try `weather`, `resources`, `pump failed`, `yes`, `plan` and `quit`. The fixture also understands `मेरा पानी का पंप खराब हो गया है` and `पंप बंद आहे`. The demo converts yes/no to a structured response only while a prompt is pending. In production the authenticated gateway supplies that response. Plain user text cannot approve a write.
+For an interactive test run `python -X utf8 -m agent.demo --chat`. Enter these lines separately.
 
-Each offline run starts a new in-memory SQLite database. The default script simulates S1 publishing an incident and prior plan revisions. It confirms the failed pump, checks resources v5 → v6 and plan v3 → v4, then replays the same event. The weather, farm, sources and plan are synthetic. The offline router matches a small vocabulary. No real agricultural advice or measured loss reduction is demonstrated.
+~~~text
+risk
+water 2000, electricity 2 hours, 1 worker absent, budget 500, tractor broken, time 45 min
+yes
+resources
+why 1
+what if power outage, no covers
+cheaper
+task 1 failed
+plan
+reset limits
+quit
+~~~
+
+Other commands include `pump failed`, `pump fixed`, `covers 1.5 acres`, `workers 3`, `1 worker joined`, `task 2 rejected`, `task 1 infeasible`, `task 1 missed`, `replan`, `पानी 500 लीटर, मजदूर 1` and `पाणी 500 लिटर, कामगार 1`. The demo converts yes/no to a structured response only while a prompt is pending. In production the authenticated gateway supplies that response. Plain user text cannot approve a write.
+
+Each offline run starts a new in-memory SQLite database. Interactive mode uses two synthetic plots. The automatic smoke test retains the v1 pump scenario. The local planner uses fictional costs and actions for software testing. Free-form conversations require a configured model.
+
+## Run the event worker
+
+Install dependencies and apply [the schema](agent/schema.sql) on the shared PostgreSQL instance. Set DATABASE_URL, QUEUE_URL, AWS_DEFAULT_REGION, CENTRAL_URL and CENTRAL_SIGNING_KEY. Set ADVISOR_URL and ADVISOR_SIGNING_KEY to connect Member 3. The default model requires BEDROCK_MODEL_ID. See [the integration agreement](HANDOFF.md) before enabling real writes.
+
+~~~powershell
+python -m agent.worker
+~~~
+
+For a deployment using only explicit commands, set `MODEL_PROVIDER=commands`. This uses the real queue, database, central API and planner adapters with a restricted command vocabulary and no model calls. The worker never imports the simulated farm or planner. The Bedrock and OpenAI routers use the same [validated decision format](examples/decision.schema.json).
 
 ## Try the real model
 
@@ -53,7 +88,7 @@ python -X utf8 -m agent.examples
 
 The first command skips the PostgreSQL concurrency check unless TEST_DATABASE_URL points at an isolated test database. The second runs the whole suite with a disposable password-protected loopback cluster using PostgreSQL 18 on Windows. Set PG_BIN if installed elsewhere. Simulated errors in the test log exercise retry paths. The third regenerates synthetic JSON examples with fresh expiry times and deadlines.
 
-The local verification run passed 28 tests, including PostgreSQL concurrency. Bedrock and SQS used botocore stubs. HTTP tests used mocked transports. The AWS template passed cfn-lint. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
+The local verification run passed 43 tests, including PostgreSQL concurrency and confirmation across workers. Bedrock and SQS used botocore stubs. HTTP tests used mocked transports. The AWS template previously passed cfn-lint. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
 
 ## Integration guides
 

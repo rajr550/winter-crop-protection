@@ -1,5 +1,11 @@
 {
   "mode": "plan",
+  "preview": false,
+  "constraints": {},
+  "expired_task_ids": [],
+  "change_codes": [
+    "FROST"
+  ],
   "topic": "general",
   "language": "hi",
   "plots": [
@@ -36,15 +42,15 @@
     },
     "stale": false,
     "source": "SIMULATION",
-    "updated_at": "2026-12-18T05:29:45.240469+00:00"
+    "updated_at": "2026-12-18T11:40:53.657369+00:00"
   },
   "risk": {
     "farm_id": "00000000-0000-4000-8000-000000000102",
     "assessment_id": "00000000-0000-4000-8000-000000000105",
     "severity": "HIGH",
     "hazard_type": "FROST",
-    "expected_start": "2026-12-18T08:29:45.240469+00:00",
-    "expected_end": "2026-12-18T12:29:45.240469+00:00",
+    "expected_start": "2026-12-18T14:40:53.657369+00:00",
+    "expected_end": "2026-12-18T18:40:53.657369+00:00",
     "plot_assessments": [
       {
         "plot_id": "00000000-0000-4000-8000-000000000103",
@@ -58,16 +64,18 @@
   },
   "previous_tasks": [
     {
-      "task_id": "83963d21-dc62-5cf7-833a-5a50b2bd9972",
+      "task_id": "176e7658-5dfa-5d8d-b6eb-319403ef107e",
       "plot_id": "00000000-0000-4000-8000-000000000104",
       "priority": 1,
-      "action": "पंप की स्थिति जाँचें",
+      "action": "पानी की उपलब्धता जाँचें",
       "status": "PENDING",
-      "deadline": "2026-12-18T07:29:45.240469Z",
+      "deadline": "2026-12-18T13:40:53.657369Z",
       "required_resources": {
-        "pump_available": true
+        "pump_available": true,
+        "workers": 1,
+        "electricity_hours": 0.5
       },
-      "reason": "Simulation",
+      "reason": "खेत के जोखिम के अनुसार क्रम",
       "references": [
         {
           "source": "SIMULATION ONLY",
@@ -76,8 +84,11 @@
           "crop": "Tomato",
           "stage": "Fruiting",
           "published": "2026-12-18",
-          "action": "पंप की स्थिति जाँचें",
-          "reviewed": true
+          "action": "पानी की उपलब्धता जाँचें",
+          "reviewed": true,
+          "equipment": [
+            "pump"
+          ]
         }
       ]
     }

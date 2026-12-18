@@ -134,12 +134,44 @@ class Incoming(Write):
 
 
 class Decision(Write):
-    intent: Literal["weather", "risk", "resources", "change", "plan", "guidance", "help"]
+    intent: Literal[
+        "weather",
+        "risk",
+        "resources",
+        "change",
+        "plan",
+        "guidance",
+        "help",
+        "replan",
+        "preview",
+        "explain",
+        "clarify",
+        "reset",
+    ]
     topic: Literal["general", "water", "covers", "equipment", "timing", "priority"] = "general"
     change: Resources = Field(default_factory=Resources)
+    workers_delta: Annotated[StrictInt, Field(ge=-100000, le=100000)] = 0
+    available_minutes: Annotated[StrictInt, Field(ge=1, le=10080)] | None = None
+    cheaper: StrictBool = False
+    feedback: Literal["failed", "rejected", "infeasible", "missed"] | None = None
+    task_number: Revision | None = None
+    equipment_down: (
+        Literal["sprayer", "tractor", "heater", "generator", "irrigation_line"] | None
+    ) = None
 
     @model_validator(mode="after")
-    def single(self):
-        if len(self.change.model_fields_set) != int(self.intent == "change"):
-            raise ValueError("one change per approval")
+    def consistent(self):
+        has_values = bool(self.change.model_fields_set or self.workers_delta)
+        if self.workers_delta and self.change.workers is not None:
+            raise ValueError("conflicting worker counts")
+        if (has_values and self.intent not in ("change", "preview")) or (
+            self.intent == "change" and not has_values
+        ):
+            raise ValueError("values require an explicit report or preview")
+        if (
+            self.available_minutes or self.cheaper or self.feedback or self.equipment_down
+        ) and self.intent not in ("change", "preview", "replan"):
+            raise ValueError("limits require a planning intent")
+        if self.task_number and not (self.feedback or self.intent == "explain"):
+            raise ValueError("task number needs a reason")
         return self

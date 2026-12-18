@@ -35,3 +35,10 @@ CREATE INDEX IF NOT EXISTS m2_pending ON m2_outbox(delivered, created);
 CREATE TABLE IF NOT EXISTS m2_publications (
  id TEXT PRIMARY KEY, plan TEXT NOT NULL, version BIGINT NOT NULL, assessment TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS m2_limits (
+ conversation TEXT PRIMARY KEY REFERENCES m2_threads(conversation), body TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS m2_pending_limits (
+ confirmation TEXT PRIMARY KEY, conversation TEXT NOT NULL REFERENCES m2_threads(conversation),
+ body TEXT NOT NULL
+);

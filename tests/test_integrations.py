@@ -54,6 +54,48 @@ class Integrations(unittest.TestCase):
             stub.assert_no_pending_responses()
             self.assertFalse(self.f.ops)
 
+    def test_production_adapters_combined_report(self):
+        f = self.f
+        paths = []
+
+        def serve(req):
+            path = req.url.path
+            paths.append((req.method, path))
+            body = json.loads(req.content) if req.content else None
+            if req.url.host == "advisor.invalid":
+                self.assertEqual(path, "/internal/v1/optimize")
+                self.assertEqual(body["resources"]["resources"]["workers"], 1)
+                self.assertNotIn("content", body)
+                self.assertEqual(body["constraints"]["exclude_equipment"], ["tractor"])
+                value = {"options": [f.advise(self.e, body)]}
+            else:
+                op = path.rsplit("/", 1)[-1]
+                op = {
+                    "me": "profile",
+                    f.inc: "incident",
+                    f.farm: "farm",
+                    "followups": "schedule",
+                }.get(op, op)
+                if req.method == "PATCH":
+                    self.assertEqual(body["budget_inr"], 300)
+                    self.assertEqual(body["workers"], 1)
+                    self.assertEqual(body["resource_version"], 5)
+                    op = "patch"
+                if req.method == "PUT":
+                    self.assertEqual(body["resource_version"], 6)
+                    op = "publish"
+                value = f.tool(self.e, op, body, req.headers.get("Idempotency-Key"))
+            return httpx.Response(200, json=dict(success=True, data=value, error=None))
+
+        with httpx.Client(transport=httpx.MockTransport(serve)) as client:
+            f.agent.central = Service("https://central.invalid", "c" * 32, client=client)
+            f.agent.advisor = Service("https://advisor.invalid", "a" * 32, "advisor", client)
+            prompt = f.chat("workers 1, budget 300, tractor failed")
+            self.assertTrue(all(method == "GET" for method, _ in paths))
+            result = f.chat(prompt=prompt)
+            self.assertEqual(result["plan_version"], 1)
+            self.assertEqual([m for m, _ in paths if m != "GET"], ["PATCH", "POST", "PUT", "POST"])
+
     def test_openai(self):
         router = Router("example", openai_key="test")
         with patch("agent.tools.httpx.post") as post:

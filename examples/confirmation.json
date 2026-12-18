@@ -1,29 +1,29 @@
 {
   "prompt": {
     "type": "CONFIRMATION_REQUEST",
-    "message_id": "d6e1cbd5-2176-5df8-ac10-47fb1d7b0840",
+    "message_id": "359084ee-49ae-51f2-b5c7-6d2c0d62177d",
     "conversation_id": "00000000-0000-4000-8000-000000000107",
-    "confirmation_id": "b432e967-2c0c-57a4-9558-895d842b8a5b",
+    "confirmation_id": "9a7ef00e-d59f-59ef-8364-0df58391d1a8",
     "content": "क्या यह बदलाव दर्ज करें? पंप उपलब्ध — नहीं",
     "change": {
       "pump_available": false
     },
     "resource_version": 5,
-    "expires_at": "2026-12-18T05:44:45.269408+00:00",
+    "expires_at": "2026-12-18T11:55:53.692277+00:00",
     "seq": 3
   },
   "response": {
     "accepted": true,
     "attachments": [],
-    "confirmation_id": "b432e967-2c0c-57a4-9558-895d842b8a5b",
+    "confirmation_id": "9a7ef00e-d59f-59ef-8364-0df58391d1a8",
     "conversation_id": "00000000-0000-4000-8000-000000000107",
     "incident_id": "00000000-0000-4000-8000-000000000106",
-    "message_id": "44f1e8fe-c482-4cbf-a04c-668862e87d71",
+    "message_id": "2b1cce63-0837-44b1-a78c-06665370c40d",
     "type": "CONFIRMATION_RESPONSE"
   },
   "queue": {
     "schema_version": "1.0",
-    "event_id": "4034a61f-8592-4020-8d35-63b672be9372",
+    "event_id": "d5a5eb7c-aad4-450b-98b8-734ef2b663f2",
     "event_type": "USER_MESSAGE",
     "farmer_id": "00000000-0000-4000-8000-000000000101",
     "farm_id": "00000000-0000-4000-8000-000000000102",
@@ -34,18 +34,18 @@
     "affected_plots": [
       "00000000-0000-4000-8000-000000000104"
     ],
-    "timestamp": "2026-12-18T05:29:45.270192Z",
+    "timestamp": "2026-12-18T11:40:53.692277Z",
     "sequence": 3,
     "payload": {
-      "message_id": "44f1e8fe-c482-4cbf-a04c-668862e87d71"
+      "message_id": "2b1cce63-0837-44b1-a78c-06665370c40d"
     }
   },
   "reply": {
     "type": "AGENT_MESSAGE",
-    "message_id": "17e10471-1778-5e1e-ab96-69c4d546074f",
+    "message_id": "dc57c64c-6c38-5f81-b76d-7312a12f1685",
     "conversation_id": "00000000-0000-4000-8000-000000000107",
     "language": "hi",
-    "content": "संसाधन की जानकारी बदल दी गई है। [परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 18/12 13:59 IST. बाकी काम\n1. Tomato — पंप के बिना स्थानीय सलाह की समीक्षा करें (18/12 12:59 IST)",
+    "content": "संसाधन की जानकारी बदल दी गई है। [परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 18/12 20:10 IST. संभावित अंत — 19/12 00:10 IST. बाकी काम\n1. Tomato #000104 — आवरण का क्षेत्र जाँचें (18/12 19:10 IST)\n   मज़दूर — 1, आवरण (एकड़) — 0.5\nअनुमानित खर्च ₹50\nशेष जोखिम — SIMULATION ONLY",
     "suggested_replies": [],
     "actions": [],
     "references": [
@@ -56,8 +56,9 @@
         "crop": "Tomato",
         "stage": "Fruiting",
         "published": "2026-12-18",
-        "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
-        "reviewed": true
+        "action": "आवरण का क्षेत्र जाँचें",
+        "reviewed": true,
+        "equipment": []
       }
     ],
     "plan_id": "8390f1e2-b8c5-5fd4-83b3-f5c939bbba7d",

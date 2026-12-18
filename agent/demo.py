@@ -2,12 +2,13 @@
 
 import argparse
 import json
-import re
 from copy import deepcopy
 from datetime import timedelta
 from uuid import uuid4
 
-from .contracts import Decision, Event, now, uid
+from .commands import Commands
+from .constraints import timestamp
+from .contracts import Event, now, uid
 from .engine import Agent
 from .store import Store, accept, reserve
 from .tools import Conflict
@@ -20,7 +21,7 @@ def ident(n):
 class Fixture:
     def __init__(self, db=None, offset=0, lang="hi", router=None):
         self.db = db or Store()
-        self.agent = Agent(self.db, self, router or self, self)
+        self.agent = Agent(self.db, self, router or Commands(), self)
         self.seq = 0
 
         def i(n):
@@ -169,50 +170,96 @@ class Fixture:
     def advise(self, e, data):
         if data["weather"]["source"] != "SIMULATION":
             raise ValueError("fixture is simulation only")
-        pump = data["resources"]["resources"]["pump_available"]
-        action = (
-            {"en": "Check the pump status", "hi": "पंप की स्थिति जाँचें", "mr": "पंपाची स्थिती तपासा"}
-            if pump
-            else {
-                "en": "Review the local advisory without the pump",
-                "hi": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
-                "mr": "पंपाशिवाय स्थानिक सूचना तपासा",
-            }
-        )[data["language"]]
-        evidence = dict(
-            source="SIMULATION ONLY",
-            district="Jaipur",
-            state="Rajasthan",
-            crop="Tomato",
-            stage="Fruiting",
-            published=now().date().isoformat(),
-            reviewed=True,
-            action=action,
+        # Synthetic service exercises the same validation and publication path as HTTP.
+        caps = data["resources"]["resources"]
+        limits = data["constraints"]
+        levels = {p["plot_id"]: p["risk_level"] for p in data["risk"]["plot_assessments"]}
+        ordered = sorted(
+            data["plots"],
+            key=lambda p: ("CRITICAL", "HIGH", "MODERATE").index(levels[p["plot_id"]]),
         )
-        task = dict(
-            task_id=uid(self.inc, action),
-            plot_id=self.plot,
-            action=action,
-            status="PENDING",
-            priority=1,
-            deadline=self.deadline,
-            reason="Simulation",
-            references=[evidence],
-            required_resources=dict(pump_available=True) if pump else {},
+        end = min(
+            timestamp(self.deadline),
+            timestamp(limits.get("finish_by", self.deadline)),
+            timestamp(data["risk"]["expected_end"]),
         )
-        return dict(tasks=[task], estimated_cost_inr=0, remaining_risks=["SIMULATION ONLY"])
-
-    def route(self, text, history, lang):
-        t = text.lower().strip()
-        if t in ("pump failed", "pump broken", "मेरा पानी का पंप खराब हो गया है", "पंप बंद आहे"):
-            return Decision(intent="change", change={"pump_available": False})
-        if re.fullmatch(r"workers [0-9]+", t):
-            return Decision(intent="change", change={"workers": int(t.split()[1])})
-        return Decision(
-            intent={"मौसम": "weather", "हवामान": "weather", "योजना": "plan", "जोखिम": "risk"}.get(
-                t, t if t in ("weather", "risk", "plan", "guidance", "resources") else "help"
-            )
-        )
+        lang = ("en", "hi", "mr").index(data["language"])
+        banned = set(data["expired_task_ids"]) | {
+            x["task_id"] for x in limits.get("excluded_tasks", [])
+        }
+        banned.update(t["task_id"] for t in data["previous_tasks"] if t["status"] != "PENDING")
+        tasks = []
+        budget = min(caps["budget_inr"], limits.get("cost_below_inr", float("inf")) - 0.01)
+        spent = 0
+        for plot in ordered:
+            pid = plot["plot_id"]
+            variants = [
+                (
+                    ("Verify the water supply", "पानी की उपलब्धता जाँचें", "पाणीपुरवठा तपासा"),
+                    {"pump_available": True, "workers": 1, "electricity_hours": 0.5},
+                    100,
+                ),
+                (
+                    ("Check the available cover area", "आवरण का क्षेत्र जाँचें", "आच्छादनाचे क्षेत्र तपासा"),
+                    {"protective_cover_acres": 0.5, "workers": 1},
+                    50,
+                ),
+                (
+                    ("Review the local advisory", "स्थानीय सलाह की समीक्षा करें", "स्थानिक सूचना तपासा"),
+                    {},
+                    0,
+                ),
+                (
+                    ("Check the saved crop details", "फसल की जानकारी जाँचें", "पिकाची माहिती तपासा"),
+                    {},
+                    0,
+                ),
+            ]
+            for names, required, cost in variants:
+                if required.get("pump_available") and not (
+                    caps["pump_available"] and caps["water_litres"] and not tasks
+                ):
+                    continue
+                if any(
+                    sum(task["required_resources"].get(k, 0) for task in tasks) + v > caps[k]
+                    for k, v in required.items()
+                    if k != "pump_available"
+                ):
+                    continue
+                task_id = uid(pid, names[0])
+                if task_id in banned or cost + spent > budget:
+                    continue
+                action = names[lang]
+                evidence = dict(
+                    source="SIMULATION ONLY",
+                    **data["location"],
+                    crop=plot["crop"],
+                    stage=plot["growth_stage"],
+                    published=now().date().isoformat(),
+                    reviewed=True,
+                    equipment=["pump"] if required.get("pump_available") else [],
+                    action=action,
+                )
+                tasks.append(
+                    dict(
+                        task_id=task_id,
+                        plot_id=pid,
+                        action=action,
+                        status="PENDING",
+                        priority=len(tasks) + 1,
+                        deadline=end.isoformat(),
+                        reason=(
+                            "Ranked by reported plot risk",
+                            "खेत के जोखिम के अनुसार क्रम",
+                            "शेताच्या धोक्यानुसार क्रम",
+                        )[lang],
+                        references=[evidence],
+                        required_resources=required,
+                    )
+                )
+                spent += cost
+                break
+        return dict(tasks=tasks, estimated_cost_inr=spent, remaining_risks=["SIMULATION ONLY"])
 
 
 def main():
@@ -230,6 +277,9 @@ def main():
 
         router = model()
     f = Fixture(lang=args.lang, router=router)
+    if args.chat:
+        f.data["risk"]["plot_assessments"][0]["risk_level"] = "MODERATE"
+        f.data["farm"]["plots"][0]["growth_stage"] = "Seedling"
     print("SIMULATION | Synthetic farmer, weather, evidence and plans")
 
     def show(frame):
@@ -242,7 +292,9 @@ def main():
     show(f.agent.process(event))
     if args.chat:
         prompt = None
-        print("weather / risk / plan / resources / pump failed / workers 2 / yes / no / quit")
+        print("weather / risk / plan / resources / why 1 / cheaper / task 1 failed / reset limits")
+        print("water 2000, workers 2, budget 500 / power outage / covers 1 / time 40 min")
+        print("what if pump failed / yes / no / quit")
         while True:
             try:
                 t = input("> ").strip()

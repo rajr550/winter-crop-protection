@@ -177,8 +177,36 @@ class Store:
         self.row_write("INSERT INTO m2_effects VALUES(?,?,?)", key, digest, encode(result))
         return result
 
-    def commit(self, e, work, frame, lang, follow=None, close=False):
+    def limits(self, e, confirmation=None):
         with self.tx() as c:
+            authorize(c, e)
+            if confirmation:
+                row = sql(
+                    c,
+                    "SELECT body FROM m2_pending_limits WHERE conversation=? AND confirmation=?",
+                    (e.conversation_id, confirmation),
+                ).fetchone()
+            else:
+                row = sql(
+                    c, "SELECT body FROM m2_limits WHERE conversation=?", (e.conversation_id,)
+                ).fetchone()
+            return json.loads(row[0]) if row else {}
+
+    def commit(self, e, work, frame, lang, follow=None, close=False, limits=None, pending=None):
+        with self.tx() as c:
+            if limits is not None or close:
+                sql(
+                    c,
+                    """INSERT INTO m2_limits VALUES(?,?) ON CONFLICT(conversation)
+                         DO UPDATE SET body=excluded.body""",
+                    (e.conversation_id, encode({} if close else limits)),
+                )
+            if pending is not None:
+                sql(
+                    c,
+                    "INSERT INTO m2_pending_limits VALUES(?,?,?)",
+                    (frame["confirmation_id"], e.conversation_id, encode(pending)),
+                )
             if frame:
                 frame = append(c, e, frame)
                 sql(

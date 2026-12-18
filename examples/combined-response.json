@@ -1,0 +1,71 @@
+{
+  "success": true,
+  "data": {
+    "options": [
+      {
+        "tasks": [
+          {
+            "task_id": "6f54c2e2-68ab-5667-80a9-16df9e425cfe",
+            "plot_id": "00000000-0000-4000-8000-000000000103",
+            "action": "Verify the water supply",
+            "status": "PENDING",
+            "priority": 1,
+            "deadline": "2026-12-18T12:25:53.712062+00:00",
+            "reason": "Ranked by reported plot risk",
+            "references": [
+              {
+                "source": "SIMULATION ONLY",
+                "state": "Rajasthan",
+                "district": "Jaipur",
+                "crop": "Wheat",
+                "stage": "Seedling",
+                "published": "2026-12-18",
+                "reviewed": true,
+                "equipment": [
+                  "pump"
+                ],
+                "action": "Verify the water supply"
+              }
+            ],
+            "required_resources": {
+              "pump_available": true,
+              "workers": 1,
+              "electricity_hours": 0.5
+            }
+          },
+          {
+            "task_id": "134b2005-941d-5b03-bf97-2396c35de77b",
+            "plot_id": "00000000-0000-4000-8000-000000000104",
+            "action": "Check the available cover area",
+            "status": "PENDING",
+            "priority": 2,
+            "deadline": "2026-12-18T12:25:53.712062+00:00",
+            "reason": "Ranked by reported plot risk",
+            "references": [
+              {
+                "source": "SIMULATION ONLY",
+                "state": "Rajasthan",
+                "district": "Jaipur",
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "published": "2026-12-18",
+                "reviewed": true,
+                "equipment": [],
+                "action": "Check the available cover area"
+              }
+            ],
+            "required_resources": {
+              "protective_cover_acres": 0.5,
+              "workers": 1
+            }
+          }
+        ],
+        "estimated_cost_inr": 150,
+        "remaining_risks": [
+          "SIMULATION ONLY"
+        ]
+      }
+    ]
+  },
+  "error": null
+}

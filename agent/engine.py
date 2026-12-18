@@ -2,8 +2,8 @@ from datetime import timedelta
 
 from pydantic import AwareDatetime, TypeAdapter
 
-from . import planning
-from .contracts import ID, Event, Resources, now, uid
+from . import constraints, planning
+from .contracts import ID, Decision, Event, Resources, now, uid
 from .language import Words
 from .store import sql
 from .tools import Conflict, Unavailable
@@ -30,6 +30,12 @@ class Turn:
     def __init__(self, agent, e):
         self.agent, self.db, self.e = agent, agent.store, e
         self.follow, self.close, self.prefix = None, False, []
+        self.pending_limits = None
+        self.new_limits = None
+        self.force = False
+        self.input_version = None
+        self.preview = {}
+        self.choice = None
         self.work = e.event_id
         if e.event_type == "USER_MESSAGE":
             self.work = e.payload["message_id"]
@@ -61,14 +67,26 @@ class Turn:
             memory[0] if memory else self.profile["preferred_language"]
         )
         self.w = Words(self.lang)
+        self.limits = self.db.limits(e)
         try:
             frame = self.dispatch()
+        except constraints.Clarify as exc:
+            frame = self.reply(self.w(str(exc)))
         except Unavailable:
             frame = self.reply(self.w("unavailable"))
         except Conflict:
             self.load()
             frame = self.reply(self.w("closed") if self.closed else self.w("changed"))
-        return self.db.commit(e, self.work, frame, self.lang, self.follow, self.close)
+        return self.db.commit(
+            e,
+            self.work,
+            frame,
+            self.lang,
+            self.follow,
+            self.close,
+            self.new_limits,
+            self.pending_limits,
+        )
 
     def load(self):
         e = self.e
@@ -131,18 +149,31 @@ class Turn:
                     return result
                 self.prefix.append(self.w("saved"))
             else:
-                choice = self.agent.router.route(self.msg["content"], self.history, self.lang)
+                # Replays use the same structured decision, even if a model is nondeterministic.
+                choice = Decision.model_validate(
+                    self.db.effect(
+                        uid(e.event_id, "route"),
+                        {"message_id": self.msg["message_id"]},
+                        lambda: self.agent.router.route(
+                            self.msg["content"], self.history, self.lang
+                        ).model_dump(exclude_none=True),
+                    )
+                )
+                self.choice = choice
                 intent = choice.intent
                 topic = choice.topic
-                if intent == "change":
-                    return self.propose(choice.change.values_dict())
+                if intent in ("change", "preview", "replan", "reset"):
+                    result = self.request(choice)
+                    if result:
+                        return result
+                    intent = "preview" if intent == "preview" else "auto"
                 if intent == "resources":
                     return self.reply(self.w.resource(self.res["resources"]))
-                if intent == "help":
-                    return self.reply(self.w("help"))
+                if intent in ("help", "clarify"):
+                    return self.reply(self.w(intent))
         if e.event_type == "FOLLOWUP_DUE" and not self.due():
             return
-        if not self.inc and intent in ("auto", "plan"):
+        if not self.inc and intent in ("auto", "plan", "explain"):
             return self.reply(self.w("none")) if self.msg else None
         weather = self.tool("weather")
         if weather:
@@ -156,23 +187,39 @@ class Turn:
             require(risk["farm_id"] == e.farm_id)
             if self.inc and risk["assessment_id"] != self.inc["assessment_id"]:
                 raise Conflict()
-            self.prefix.append(self.w.risk(risk))
-        if not weather or weather["stale"] is not False:
+            self.prefix.append(self.w.risk(risk, constraints.changes(risk, weather or {})))
+        if not weather or weather["stale"] is not False or not weather.get("current"):
             return self.reply(self.w.weather(weather) if weather else self.w("unknown"))
         if not risk or risk["severity"] == "UNKNOWN":
             return self.reply(self.w("evidence"))
         if intent == "risk":
-            return self.reply("")
+            return self.reply(self.w.plot_risks(risk, self.farm()["plots"]))
         plan = self.tool("plan") if self.inc else None
         if plan:
             require(plan["incident_id"] == e.incident_id)
+        if (
+            self.input_version is not None
+            and (not plan or plan["version"] != self.input_version)
+            and not (plan and self.recover(plan))
+        ):
+            self.new_limits = None
+            raise Conflict()
         current = (
             plan
             and plan["assessment_id"] == risk["assessment_id"]
             and plan["resource_version"] == self.res["version"]
             and plan["status"] == "ACTIVE"
         )
-        if intent == "auto" and current and e.event_type != "FOLLOWUP_DUE":
+        missed = constraints.expired(plan)
+        if missed:
+            self.prefix.append(self.w("overdue"))
+        if (
+            intent == "auto"
+            and current
+            and not missed
+            and not self.force
+            and e.event_type != "FOLLOWUP_DUE"
+        ):
             if self.msg or self.recover(plan):
                 self.schedule(plan)
             else:
@@ -181,62 +228,65 @@ class Turn:
             not current or not any(t["status"] == "PENDING" for t in plan["tasks"])
         ):
             return
-        if intent == "plan" and not current:
+        if intent in ("plan", "explain") and not current:
             return self.reply(self.w("none"))
-        farm = self.tool("farm")
-        require(farm["farmer_id"] == e.farmer_id and farm["farm_id"] == e.farm_id)
+        farm = self.farm()
         plots = farm["plots"]
         location = farm.get("location") or self.profile["location"]
-        affected = {
-            p["plot_id"]
-            for p in risk["plot_assessments"]
-            if p["risk_level"] in ("MODERATE", "HIGH", "CRITICAL")
-        }
+        affected = constraints.affected_plots(farm, risk)
         if not affected:
             return self.reply(self.w("evidence"))
         snapshot = dict(
             mode="guidance" if intent == "guidance" else "plan",
+            preview=intent == "preview",
+            constraints=self.limits,
+            expired_task_ids=missed,
+            change_codes=constraints.changes(risk, weather),
             topic=topic,
             language=self.lang,
-            plots=[
-                {
-                    k: p.get(k)
-                    for k in (
-                        "plot_id",
-                        "area_acres",
-                        "crop",
-                        "variety",
-                        "growth_stage",
-                        "sowing_date",
-                        "soil_type",
-                    )
-                }
-                for p in plots
-                if p["plot_id"] in affected
-            ],
+            plots=affected,
             location={k: location.get(k) for k in ("state", "district")},
-            resources=self.res,
+            resources=dict(self.res, resources={**self.res["resources"], **self.preview}),
             weather=weather,
             risk=risk,
             previous_tasks=plan["tasks"] if plan else [],
         )
-        if (
-            not all(snapshot["location"].values())
-            or not snapshot["plots"]
-            or not all(p["growth_stage"] for p in snapshot["plots"])
-        ):
+        if not all(snapshot["location"].values()):
             return self.reply(self.w("evidence"))
-        if current and intent != "guidance":
+        if (
+            self.e.event_type == "FROST_ESCALATED"
+            and "FROST_ESCALATED" not in snapshot["change_codes"]
+        ):
+            snapshot["change_codes"].append("FROST_ESCALATED")
+        missing = [p for p in affected if not p["crop"] or not p["growth_stage"]]
+        if missing:
+            return self.reply(
+                self.w("missing") + " " + ", ".join(self.w.plot_name(p) for p in missing)
+            )
+        if self.limits.get("finish_by") and date_time(self.limits["finish_by"]) <= now():
+            return self.reply(self.w("time_up"))
+        if (
+            current
+            and intent not in ("guidance", "preview")
+            and not missed
+            and (not self.force or self.recover(plan))
+        ):
+            if self.force:
+                self.schedule(plan)
             return self.describe(plan, plots, snapshot)
+        if missed and intent in ("plan", "explain"):
+            return self.reply(self.w("request_replan"))
         if not self.agent.advisor:
             return self.reply(self.w("evidence"))
         raw = self.agent.advisor.advise(e, snapshot)
         try:
-            proposal = planning.validate(raw, snapshot)
+            proposal = planning.select(raw, snapshot)
         except (ValueError, KeyError, TypeError):
-            return self.reply(self.w("evidence"))
-        if intent == "guidance":
+            return self.reply(self.w("no_fit") if self.limits or missed else self.w("evidence"))
+        if intent in ("guidance", "preview"):
             return self.describe(proposal, plots, snapshot, published=False)
+        if current and all(plan.get(k) == v for k, v in proposal.items()):
+            return self.describe(plan, plots, snapshot)
         body = planning.build(e, snapshot, plan, proposal)
         self.load()
         if (
@@ -245,6 +295,14 @@ class Turn:
             or self.res["version"] != body["resource_version"]
         ):
             raise Conflict()
+        latest = self.tool("weather")
+        if (
+            not latest
+            or latest.get("stale") is not False
+            or not latest.get("current")
+            or latest["farm_id"] != e.farm_id
+        ):
+            return self.reply(self.w("unknown"))
         key = uid(e.event_id, "publish")
         # Record intended revision before PUT, including when a receipt is lost.
         self.db.row_write(
@@ -265,6 +323,70 @@ class Turn:
         )
         self.schedule(plan)
         return self.describe(plan, plots, snapshot)
+
+    def farm(self):
+        farm = self.tool("farm")
+        require(farm["farmer_id"] == self.e.farmer_id and farm["farm_id"] == self.e.farm_id)
+        return farm
+
+    def request(self, choice):
+        needs_plan = choice.feedback or choice.cheaper
+        if not self.inc and (needs_plan or choice.intent in ("reset", "replan")):
+            return self.reply(self.w("none"))
+        plan = self.tool("plan") if needs_plan else None
+        if plan:
+            require(plan["incident_id"] == self.e.incident_id)
+            if plan["status"] != "ACTIVE":
+                return self.reply(self.w("none"))
+
+        def bind():
+            # A task number is meaningful only within the revision the farmer saw.
+            last = next((m for m in reversed(self.history) if m.get("plan_id")), None)
+            if (
+                plan
+                and last
+                and (last["plan_id"] != plan["plan_id"] or last["plan_version"] != plan["version"])
+            ):
+                raise constraints.Clarify("changed")
+            if plan and (
+                plan["resource_version"] != self.res["version"]
+                or plan["assessment_id"] != self.inc["assessment_id"]
+            ):
+                raise constraints.Clarify("changed")
+            return {
+                "limits": constraints.limits_for(choice, plan, self.limits, self.e.timestamp),
+                "plan_version": plan["version"] if plan else None,
+            }
+
+        bound = self.db.effect(
+            uid(self.e.event_id, "limits"), {"message": self.msg["message_id"]}, bind
+        )
+        limits = bound["limits"]
+        self.input_version = bound["plan_version"]
+        values = constraints.proposed_values(choice, self.res["resources"])
+        if choice.intent == "preview":
+            self.limits = limits
+            self.preview = values
+            self.prefix.append(self.w("preview") + " " + self.w.resource(values))
+            return
+        if choice.intent == "change":
+            diff = {k: v for k, v in values.items() if self.res["resources"].get(k) != v}
+            if diff:
+                return self.propose(
+                    diff,
+                    dict(
+                        limits=limits,
+                        previous=self.limits,
+                        relative=bool(choice.workers_delta),
+                        plan_version=self.input_version,
+                    ),
+                )
+            if limits == self.limits:
+                return self.reply(self.w("same"))
+        self.force = True
+        self.new_limits = self.limits = limits
+        if choice.intent == "reset":
+            self.prefix.append(self.w("reset"))
 
     def recover(self, plan):
         return self.db.row(
@@ -289,22 +411,29 @@ class Turn:
                 )
             except (ValueError, KeyError, TypeError):
                 return self.reply(self.w("evidence"))
+        explain = self.choice and self.choice.intent == "explain"
+        if explain and self.choice.task_number:
+            pending = [t for t in pending if t["priority"] == self.choice.task_number]
+            if not pending:
+                return self.reply(self.w("which_task"))
         return self.reply(
-            self.w.tasks(pending, plots),
+            self.w.summary(plan, pending, snapshot, explain),
             plan if published else None,
             [r for t in pending for r in t["references"]],
         )
 
-    def propose(self, change):
+    def propose(self, change, bundle=None):
         e = self.e
         if all(self.res["resources"].get(k) == v for k, v in change.items()):
             return self.reply(self.w("same"))
+        self.pending_limits = bundle
+        details = self.w.limits(bundle["limits"]) if bundle else ""
         return dict(
             type="CONFIRMATION_REQUEST",
             message_id=uid(e.event_id, "reply"),
             conversation_id=e.conversation_id,
             confirmation_id=uid(e.event_id, "approval"),
-            content=self.w("confirm") + " " + self.w.resource(change),
+            content=self.w("confirm") + " " + self.w.resource(change) + details,
             change=change,
             resource_version=self.res["version"],
             expires_at=(now() + timedelta(minutes=15)).isoformat(),
@@ -339,7 +468,8 @@ class Turn:
             return self.reply(self.w("decline"))
         key = uid(cid, "patch")
         change = Resources.model_validate(prompt["change"]).values_dict()
-        require(len(change) == 1)
+        require(bool(change))
+        bundle = self.db.limits(e, cid)
         body = dict(
             change,
             resource_version=prompt["resource_version"],
@@ -350,6 +480,16 @@ class Turn:
         def update():
             if date_time(prompt["expires_at"]) <= now():
                 return {"expired": True}
+            if bundle and bundle["previous"] != self.limits:
+                return {"expired": True}
+            if bundle.get("plan_version") is not None:
+                current = self.tool("plan")
+                if (
+                    not current
+                    or current["version"] != bundle["plan_version"]
+                    or current["incident_id"] != e.incident_id
+                ):
+                    return {"expired": True}
             saved = self.tool("patch", body=body, key=key)
             require(
                 saved["farm_id"] == e.farm_id and saved["version"] == prompt["resource_version"] + 1
@@ -361,10 +501,14 @@ class Turn:
                 return self.reply(self.w("expired"))
         except Conflict:
             self.load()
-            return self.reply(self.w("closed")) if self.closed else self.propose(change)
+            if self.closed or bundle.get("relative") or bundle.get("plan_version") is not None:
+                return self.reply(self.w("closed" if self.closed else "changed"))
+            return self.propose(change, bundle)
         self.load()
         if self.closed:
             return self.reply(self.w("closed"))
+        if bundle and self.inc:
+            self.new_limits = self.limits = bundle["limits"]
 
     def schedule(self, plan):
         e = self.e

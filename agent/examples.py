@@ -4,7 +4,7 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
-from .contracts import Event, Incoming
+from .contracts import Decision, Event, Incoming
 from .demo import Fixture
 from .planning import Proposal
 
@@ -22,6 +22,7 @@ def main():
     write("event.schema.json", Event.model_json_schema())
     write("incoming.schema.json", Incoming.model_json_schema())
     write("proposal.schema.json", Proposal.model_json_schema())
+    write("decision.schema.json", Decision.model_json_schema())
     write("central-reads.json", f.data)
     original = f.advise
 
@@ -55,6 +56,27 @@ def main():
             ],
         ),
     )
+    # Capture a production-shaped multi-plot request without changing the v1 examples.
+    f = Fixture(lang="en")
+    f.data["risk"]["plot_assessments"][0]["risk_level"] = "CRITICAL"
+    f.data["risk"]["change_codes"] = ["EARLIER_ONSET", "TEMPERATURE_DROP"]
+    f.data["farm"]["plots"][0]["growth_stage"] = "Seedling"
+    original = f.advise
+
+    def combined(event, data):
+        proposal = original(event, data)
+        write("combined-request.json", data)
+        write(
+            "combined-response.json", dict(success=True, data={"options": [proposal]}, error=None)
+        )
+        return proposal
+
+    f.advise = combined
+    prompt = f.chat(
+        "water 2000, budget 500, electricity 2 hours, 1 worker absent, tractor broken, time 45 min"
+    )
+    reply = f.chat(prompt=prompt)
+    write("combined-turn.json", dict(prompt=prompt, reply=reply))
 
 
 if __name__ == "__main__":

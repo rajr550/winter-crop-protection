@@ -4,6 +4,12 @@ Use the supplied Communication Contracts v1.0 for external APIs. The database he
 
 ## Member 1 · central system
 
+S1 owns continuous monitoring, dashboard data, risk detection and all event triggers. No polling of weather or independent detection runs inside this agent. Keep the seven original event names. Use FORECAST_UPDATED for material changes to temperature, onset, duration, precipitation or assessed plot priorities during an incident. Issue a new assessment_id and revision for every material change. The agent skips an unchanged current plan. Use FROST_ESCALATED for escalation and FROST_RESOLVED after deactivating the incident. Keep the original v1 incident lifecycle for the frost pilot.
+
+Optional risk or weather fields `change_codes` and `hazards` may contain EARLIER_ONSET, TEMPERATURE_DROP, COLD_WAVE, EXTENDED_FROST, RAIN and HEAVY_RAIN. Use hazard_type on the risk assessment. Send cold wave and rainfall information in the current incident context. The agent passes S1's codes, start and end times, plot risk and weather to Member 3. It does not open standalone non-frost incidents.
+
+The same CONFIRMATION_REQUEST may contain multiple absolute resource fields. Match the **entire** change to one saved approval. Apply all fields in a single PATCH transaction, increment the version once and emit one RESOURCE_UPDATED event. A refused or stale approval never authorises a partial write. Store application limits in the two additional agent tables via the updated schema. The resource record remains authoritative in S1. Feedback about a task is a constraint on replacement plans. The agent never marks a task completed or changes its status directly.
+
 Use one PostgreSQL database and the same schema search path across workers and the gateway. Apply [schema.sql](agent/schema.sql) before gateway startup. The worker also runs idempotent table creation on startup. Give the application a dedicated schema and limit privileges to this module. All tables are prefixed m2_. Use a normal psycopg2 cursor with tuple results.
 
 1. Derive the farmer from the authenticated session. Check the farm, incident and conversation. Allocate the event ID and per-farmer outbox sequence on the server. Validate with `Event.model_validate(server_event)`.
@@ -49,6 +55,20 @@ For a resource PATCH check the saved prompt against the authorised conversation,
 Use separate random signing keys of at least 32 bytes for each service, kept out of source control. The worker sends a short-lived HS256 Bearer JWT with issuer crop-agent-v1, audience central or advisor, iat, exp (60 s), method and exact path. Enforce the algorithm, signature, issuer, audience, timestamps and matching method/path, then check ownership and permitted operations. Central calls carry sub = farmer_id, farm_id, conversation_id, incident_id and event_id. Delivery calls carry sub and conversation_id. Advisor requests carry sub = crop-agent-v1 and farm_id. Reject these tokens on normal farmer login routes. See [tools.py](agent/tools.py).
 
 ## Member 3 · agricultural intelligence
+
+The new [multi-plot request](examples/combined-request.json) and [options response](examples/combined-response.json) illustrate the additional fields. An individual proposal still works. A response may alternatively put one to twenty proposals inside `data.options`. The agent prefers more covered critical plots, then high and moderate plots, then a lower cost. Only distinct plots with pending actions count. The advisor ranks tasks within each proposal and supplies the reasons.
+
+| Request field | Planner requirement |
+| --- | --- |
+| preview | Calculate with hypothetical availability. Never persist or trigger external actions in the planner. |
+| constraints.finish_by | Every pending task must fit before the absolute deadline. |
+| constraints.cost_below_inr | Return a strictly lower total cost. A saved budget also requires a known estimate, including zero for no-cost work. |
+| constraints.exclude_equipment | List required equipment in each evidence reference's equipment array. Use an empty array when no equipment is needed. Missing declarations fail validation while an exclusion is active. Supported names include tractor, sprayer, heater, generator and irrigation_line. Pump availability is a separate resource. |
+| constraints.excluded_tasks | Avoid previously rejected, failed, missed and infeasible actions on their original plots, including translations or paraphrases. |
+| expired_task_ids | Replace overdue work with a new feasible action. Never recycle an expired task ID. |
+| change_codes | Use the central assessment to reassess weather suitability. Do not infer weather from farmer messages. |
+
+Constraints persist for this incident until replaced, cleared by `reset limits`, or closed. The reset command does not restore farm resources. A preview never replaces constraints. If no alternative qualifies, the agent withholds recommendations and requests clarification. S1 retains plan history. The planner must provide unique pending priorities for unambiguous feedback, stable task IDs, actual evidence, crop-stage suitability and detailed scheduling.
 
 Set ADVISOR_URL to a separate HTTPS origin. Implement two idempotent POST routes with the same v1 response envelope. The worker passes a topic from general, timing, equipment, water, covers or priority. No raw chat, farmer name or coordinates are required.
 

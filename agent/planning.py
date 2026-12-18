@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, TypeAdapter
 
+from .constraints import validate_constraints
 from .contracts import ID, Quantity, Resources, Revision, Write, now, uid
 
 
@@ -15,6 +16,9 @@ class Evidence(Write):
     published: date
     action: str = Field(min_length=1, max_length=500)
     reviewed: StrictBool
+    equipment: (
+        list[Literal["sprayer", "tractor", "heater", "generator", "irrigation_line", "pump"]] | None
+    ) = None
 
 
 class Task(Write):
@@ -37,6 +41,7 @@ class Proposal(Write):
 
 def validate(raw, snapshot):
     proposed = Proposal.model_validate(raw)
+    validate_constraints(proposed, snapshot)
     plots = {p["plot_id"]: p for p in snapshot["plots"]}
     old = snapshot["previous_tasks"]
     finished = [t for t in old if t["status"] != "PENDING"]
@@ -45,9 +50,13 @@ def validate(raw, snapshot):
     prior_ids = set(known.values())
     caps = snapshot["resources"]["resources"]
     total = {}
+    priorities = set()
     end = TypeAdapter(AwareDatetime).validate_python(snapshot["risk"]["expected_end"])
     for task in proposed.tasks:
         plot = plots[task.plot_id]
+        if task.priority in priorities:
+            raise ValueError("ambiguous task priority")
+        priorities.add(task.priority)
         identity = task.plot_id, task.action
         if task.task_id in used or (
             (identity in known or task.task_id in prior_ids) and known.get(identity) != task.task_id
@@ -58,6 +67,12 @@ def validate(raw, snapshot):
         used.add(task.task_id)
         known[identity] = task.task_id
         for ref in task.references:
+            if (
+                ref.equipment
+                and "pump" in ref.equipment
+                and not task.required_resources.pump_available
+            ):
+                raise ValueError("undeclared pump dependency")
             if (
                 not ref.reviewed
                 or not ref.source.strip()
@@ -80,11 +95,40 @@ def validate(raw, snapshot):
                     raise ValueError("over capacity")
     if proposed.estimated_cost_inr and proposed.estimated_cost_inr > caps.get("budget_inr", -1):
         raise ValueError("over budget")
-    body = proposed.model_dump(mode="json")
+    if total.get("budget_inr", 0) > (proposed.estimated_cost_inr or 0):
+        raise ValueError("understated cost")
+    body = proposed.model_dump(mode="json", exclude_none=True)
+    body["estimated_cost_inr"] = proposed.estimated_cost_inr
     for task, record in zip(proposed.tasks, body["tasks"]):
         record["required_resources"] = task.required_resources.values_dict()
     body["tasks"] = finished + sorted(body["tasks"], key=lambda t: t["priority"])
     return body
+
+
+def select(raw, snapshot):
+    """Prefer coverage of higher risks, then lower cost, across reviewed alternatives."""
+    candidates = raw.get("options") if isinstance(raw, dict) and set(raw) == {"options"} else [raw]
+    if not isinstance(candidates, list) or not 1 <= len(candidates) <= 20:
+        raise ValueError("expected up to 20 options")
+    levels = {p["plot_id"]: p["risk_level"] for p in snapshot["risk"]["plot_assessments"]}
+
+    def rank(body):
+        plots = {t["plot_id"] for t in body["tasks"] if t["status"] == "PENDING"}
+        counts = [
+            sum(levels[p] == level for p in plots) for level in ("CRITICAL", "HIGH", "MODERATE")
+        ]
+        price = body["estimated_cost_inr"]
+        return (*counts, -price if price is not None else float("-inf"))
+
+    valid = []
+    for candidate in candidates:
+        try:
+            valid.append(validate(candidate, snapshot))
+        except (ValueError, KeyError, TypeError):
+            continue
+    if not valid:
+        raise ValueError("no supported option")
+    return max(valid, key=rank)
 
 
 def build(e, snapshot, old, proposal):

@@ -4,9 +4,9 @@ from datetime import datetime, timedelta, timezone
 
 COPY = {
     "help": (
-        "Ask about frost, weather, resources or your plan. Report one resource change at a time.",
-        "पाला, मौसम, संसाधन या योजना के बारे में पूछें। एक बार में एक बदलाव बताएं।",
-        "दंव, हवामान, साधने किंवा योजनेबद्दल विचारा. एकावेळी एक बदल सांगा.",
+        "Ask about risk, resources or your plan. Try 'water 2000, workers 2', 'why 1', 'cheaper' or 'task 1 failed'.",
+        "मौसम, जोखिम, संसाधन या योजना पूछें। जैसे 'पानी 2000, मजदूर 2' या 'सस्ता विकल्प'।",
+        "हवामान, धोका, साधने किंवा योजना विचारा. उदा. 'पाणी 2000, कामगार 2' किंवा 'स्वस्त पर्याय'.",
     ),
     "unavailable": (
         "The assistant is temporarily unavailable. Please try again.",
@@ -24,9 +24,9 @@ COPY = {
         "या पिकासाठी आणि अवस्थेसाठी उपाय पडताळता आला नाही. पिकाची अवस्था आणि स्थानिक सल्ला तपासा.",
     ),
     "closed": (
-        "This frost incident has ended. Its plan is inactive.",
-        "पाले की घटना समाप्त हो गई है। इसकी योजना अब सक्रिय नहीं है।",
-        "दंवाची घटना संपली आहे. ही योजना आता सक्रिय नाही.",
+        "This weather incident has ended. Its plan is inactive.",
+        "मौसम की चेतावनी समाप्त हो गई है। इसकी योजना अब सक्रिय नहीं है।",
+        "हवामानाचा इशारा संपला आहे. ही योजना आता सक्रिय नाही.",
     ),
     "none": (
         "No current protection plan.",
@@ -69,6 +69,67 @@ COPY = {
     "MODERATE": ("moderate", "मध्यम", "मध्यम"),
     "HIGH": ("high", "अधिक", "जास्त"),
     "CRITICAL": ("critical", "अत्यंत गंभीर", "अत्यंत गंभीर"),
+    "clarify": (
+        "Please specify exact available amounts with units, or name the unavailable equipment.",
+        "कृपया उपलब्ध मात्रा इकाई सहित या खराब उपकरण का नाम बताएं।",
+        "कृपया उपलब्ध प्रमाण एककासह किंवा बंद उपकरणाचे नाव सांगा.",
+    ),
+    "cheaper": ("Cost below", "इससे कम खर्च", "यापेक्षा कमी खर्च"),
+    "price_unknown": (
+        "I cannot verify a lower price. Please specify a budget in rupees.",
+        "कम लागत की पुष्टि नहीं हुई। रुपये में बजट बताएं।",
+        "कमी खर्चाची खात्री नाही. बजेट रुपयांत सांगा.",
+    ),
+    "which_task": (
+        "Which pending task? Include its number, e.g. 'task 2 failed'.",
+        "कौन सा काम? कृपया काम का नंबर बताएं।",
+        "कोणते काम? कृपया कामाचा क्रमांक सांगा.",
+    ),
+    "missing": (
+        "Please add the crop and growth stage to the farm record for",
+        "खेत में फसल और उसकी अवस्था दर्ज करें",
+        "शेतात पीक आणि त्याची अवस्था नोंदवा",
+    ),
+    "preview": (
+        "What-if only. Nothing saved.",
+        "केवल अनुमान। कोई बदलाव नहीं हुआ।",
+        "केवळ अंदाज. बदल केले नाहीत.",
+    ),
+    "reset": ("Temporary limits cleared.", "अस्थायी सीमाएँ हटा दी गईं।", "तात्पुरत्या मर्यादा काढल्या."),
+    "overdue": (
+        "A task deadline has passed.",
+        "एक काम की समय सीमा बीत गई।",
+        "एका कामाची वेळ निघून गेली आहे.",
+    ),
+    "request_replan": (
+        "Request a new plan with 'replan'.",
+        "नई योजना के लिए 'replan' लिखें।",
+        "नवीन योजनेसाठी 'replan' लिहा.",
+    ),
+    "time_up": (
+        "Your time window ended. Give a new time limit or reset limits.",
+        "आपका समय बीत गया। नई समय सीमा बताएं।",
+        "वेळ संपली. नवीन वेळ सांगा.",
+    ),
+    "no_fit": (
+        "I couldn't verify a feasible alternative. Check the limits and local advisory.",
+        "उपयुक्त विकल्प नहीं मिला। सीमाएँ और स्थानीय सलाह जाँचें।",
+        "योग्य पर्याय मिळाला नाही. मर्यादा आणि स्थानिक सल्ला तपासा.",
+    ),
+    "finish": ("Finish by", "समय सीमा", "अंतिम वेळ"),
+    "avoid": ("Exclude", "वर्जित", "वगळा"),
+    "cost": ("Estimated cost", "अनुमानित खर्च", "अंदाजित खर्च"),
+    "uncovered": ("No pending action for", "इनके लिए कोई काम तय नहीं", "यासाठी काम ठरलेले नाही"),
+    "remaining": ("Remaining risks", "शेष जोखिम", "उरलेले धोके"),
+    "end": ("Expected end", "संभावित अंत", "अपेक्षित समाप्ती"),
+    "hazard": ("Weather risk", "मौसम का खतरा", "हवामानाचा धोका"),
+    "EARLIER_ONSET": ("Earlier onset", "जल्दी शुरुआत", "लवकर सुरुवात"),
+    "TEMPERATURE_DROP": ("Temperature drop", "तापमान में गिरावट", "तापमानात घट"),
+    "COLD_WAVE": ("Cold wave", "शीत लहर", "थंडीची लाट"),
+    "EXTENDED_FROST": ("Extended frost", "लंबा पाला", "दीर्घकाळ दंव"),
+    "FROST_ESCALATED": ("Frost risk increased", "पाले का खतरा बढ़ा", "दंवाचा धोका वाढला"),
+    "RAIN": ("Rain", "बारिश", "पाऊस"),
+    "HEAVY_RAIN": ("Heavy rain", "भारी बारिश", "मुसळधार पाऊस"),
 }
 
 
@@ -92,7 +153,7 @@ class Words:
         def show(v):
             if isinstance(v, bool):
                 return self("yes" if v else "no")
-            return str(v)
+            return f"{v:g}" if isinstance(v, float) else str(v)
 
         return ", ".join(f"{self(k)} — {show(v)}" for k, v in values.items() if k in COPY)
 
@@ -103,25 +164,69 @@ class Words:
             return f"{self('unknown')} ({source}, {time})"
         return f"{weather['current']['temperature_c']} °C ({source}, {time})"
 
-    def risk(self, risk):
+    def risk(self, risk, codes=()):
         start = risk.get("expected_start")
+        end = risk.get("expected_end")
+        extra = ", ".join(self(k) for k in codes if k != "FROST")
         return (
-            self("risk")
+            self("risk" if risk.get("hazard_type", "FROST") == "FROST" else "hazard")
             + " — "
             + self(risk["severity"])
+            + (" (" + extra + ")" if extra else "")
             + (f". {self('start')} — {local(start)}." if start else ".")
+            + (f" {self('end')} — {local(end)}." if end else "")
         )
 
-    def tasks(self, tasks, plots):
-        names = {p["plot_id"]: p["crop"] for p in plots}
-        pending = [t for t in tasks if t["status"] == "PENDING"]
-        if not pending:
-            return self("done")
-        return (
-            self("due")
-            + "\n"
-            + "\n".join(
-                f"{t['priority']}. {names[t['plot_id']]} — {t['action']} ({local(t['deadline'])})"
-                for t in pending
-            )
+    def plot_name(self, p):
+        return f"{p.get('crop') or '?'} #{p['plot_id'][-6:]}"
+
+    def plot_risks(self, risk, plots):
+        levels = {p["plot_id"]: p["risk_level"] for p in risk["plot_assessments"]}
+        return "\n" + "\n".join(
+            f"{self.plot_name(p)} — {self(levels.get(p['plot_id'], 'UNKNOWN'))}" for p in plots
         )
+
+    def limits(self, limits):
+        items = []
+        if "finish_by" in limits:
+            items.append(self("finish") + " " + local(limits["finish_by"]))
+        if "cost_below_inr" in limits:
+            items.append(self("cheaper") + " ₹" + str(limits["cost_below_inr"]))
+        for item in limits.get("exclude_equipment", []):
+            items.append(self("avoid") + " " + item)
+        for item in limits.get("excluded_tasks", []):
+            items.append(self("avoid") + " #" + item["plot_id"][-6:] + " " + item["action"])
+        return "".join("\n" + s for s in items)
+
+    def summary(self, plan, tasks, snapshot, explain):
+        plots = {p["plot_id"]: p for p in snapshot["plots"]}
+        levels = {p["plot_id"]: p["risk_level"] for p in snapshot["risk"]["plot_assessments"]}
+        lines = [self("due") if tasks else self("done")]
+        if snapshot["constraints"]:
+            lines.append(self.limits(snapshot["constraints"]).strip())
+        for t in sorted(tasks, key=lambda x: x["priority"]):
+            p = plots[t["plot_id"]]
+            lines.append(
+                f"{t['priority']}. {self.plot_name(p)} — {t['action']} ({local(t['deadline'])})"
+            )
+            if explain:
+                lines.append(
+                    f"   {p['growth_stage']} · {self(levels[p['plot_id']])} · {t['reason']}"
+                )
+                lines.append("   " + ", ".join(r["source"] for r in t["references"]))
+            if t["required_resources"]:
+                lines.append("   " + self.resource(t["required_resources"]))
+        if plan.get("estimated_cost_inr") is not None:
+            lines.append(f"{self('cost')} ₹{plan['estimated_cost_inr']:g}")
+        uncovered = set(plots) - {
+            t["plot_id"] for t in plan["tasks"] if t["status"] in ("PENDING", "COMPLETED")
+        }
+        if uncovered and not explain:
+            lines.append(
+                self("uncovered")
+                + " — "
+                + ", ".join(self.plot_name(plots[p]) for p in sorted(uncovered))
+            )
+        if plan.get("remaining_risks"):
+            lines.append(self("remaining") + " — " + ", ".join(plan["remaining_risks"]))
+        return "\n".join(lines)
