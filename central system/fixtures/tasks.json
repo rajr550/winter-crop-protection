@@ -1,0 +1,6 @@
+{
+  "111": {"action":"Review local advisory","minutes":15,"resources":{}},
+  "118": {"action":"Simulated pump check","minutes":60,"resources":{"workers":1,"water_litres":100,"budget_inr":50,"electricity_hours":1,"pump_available":true}},
+  "119": {"action":"Simulated cover check","minutes":60,"resources":{"workers":2,"protective_cover_acres":2}},
+  "120": {"action":"Simulated backup check","minutes":30,"resources":{"workers":2},"requires":111,"excludes":118}
+}

@@ -1,0 +1,7 @@
+{
+  "endpoint": "https://example.invalid/push/demo",
+  "keys": {
+    "p256dh": "BASE64URL_PUBLIC_KEY",
+    "auth": "AUTH_SECRET"
+  }
+}

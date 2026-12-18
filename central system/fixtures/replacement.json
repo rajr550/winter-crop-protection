@@ -1,0 +1,25 @@
+{
+  "plan_id": "00000000-0000-4000-8000-000000000110",
+  "incident_id": "00000000-0000-4000-8000-000000000106",
+  "version": 4,
+  "resource_version": 6,
+  "assessment_id": "00000000-0000-4000-8000-000000000105",
+  "status": "ACTIVE",
+  "tasks": [
+    {
+      "task_id": "00000000-0000-4000-8000-000000000111",
+      "plot_id": "00000000-0000-4000-8000-000000000104",
+      "priority": 1,
+      "action": "Review local advisory",
+      "status": "PENDING",
+      "deadline": "2026-12-18T22:00:00+05:30",
+      "required_resources": {},
+      "reason": "Pump unavailable",
+      "references": []
+    }
+  ],
+  "estimated_cost_inr": null,
+  "remaining_risks": [
+    "Limited time"
+  ]
+}

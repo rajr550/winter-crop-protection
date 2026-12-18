@@ -1,0 +1,15 @@
+{
+  "farmer_id": "00000000-0000-4000-8000-000000000101",
+  "name": "Ramesh",
+  "preferred_language": "hi",
+  "location": {
+    "village": "Demo",
+    "district": "Jaipur",
+    "state": "Rajasthan",
+    "latitude": 26.91,
+    "longitude": 75.78
+  },
+  "farm_ids": [
+    "00000000-0000-4000-8000-000000000102"
+  ]
+}

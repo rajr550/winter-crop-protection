@@ -1,0 +1,124 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "FROST_DETECTED",
+        "USER_MESSAGE",
+        "FROST_ESCALATED",
+        "FORECAST_UPDATED",
+        "FROST_RESOLVED",
+        "FOLLOWUP_DUE",
+        "RESOURCE_UPDATED"
+      ],
+      "title": "Event Type",
+      "type": "string"
+    },
+    "farmer_id": {
+      "format": "uuid",
+      "title": "Farmer Id",
+      "type": "string"
+    },
+    "farm_id": {
+      "format": "uuid",
+      "title": "Farm Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Incident Id"
+    },
+    "conversation_id": {
+      "format": "uuid",
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "assessment_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Assessment Id"
+    },
+    "severity": {
+      "anyOf": [
+        {
+          "enum": [
+            "UNKNOWN",
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "CRITICAL"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Severity"
+    },
+    "affected_plots": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Affected Plots",
+      "type": "array"
+    },
+    "timestamp": {
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "sequence": {
+      "exclusiveMinimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "farmer_id",
+    "farm_id",
+    "incident_id",
+    "conversation_id",
+    "assessment_id",
+    "severity",
+    "affected_plots",
+    "timestamp",
+    "sequence",
+    "payload"
+  ],
+  "title": "Event",
+  "type": "object"
+}
