@@ -1,5 +1,6 @@
 """Loopback TLS for local integration only. No persistent credentials or trust-store edits."""
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import ipaddress
 import os
@@ -39,7 +40,8 @@ def certificate(folder):
     return str(pem), str(private)
 
 
-def check(server, sock, url, pem, key):
+@contextmanager
+def running_client(server, sock, url, pem):
     thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     try:
@@ -51,6 +53,40 @@ def check(server, sock, url, pem, key):
             raise RuntimeError("Local HTTPS startup failed")
         with httpx.Client(base_url=url, verify=ssl.create_default_context(cafile=pem),
                           trust_env=False) as client:
+            yield client
+    finally:
+        server.should_exit = True
+        thread.join(10)
+
+
+@contextmanager
+def local_server(key, *, simulation):
+    app = create_app(key, simulation=simulation)
+    root = Path(__file__).resolve().parents[2]
+    with TemporaryDirectory(dir=root, prefix=".advisor-tls-") as folder, socket.socket() as sock:
+        pem, private = certificate(folder)
+        sock.bind(("127.0.0.1", 0 if simulation else 8443))
+        url = f"https://127.0.0.1:{sock.getsockname()[1]}"
+        server = uvicorn.Server(uvicorn.Config(app, ssl_certfile=pem, ssl_keyfile=private,
+                                               access_log=False, log_level="warning", ws="none"))
+        yield server, sock, url, pem
+
+
+@contextmanager
+def simulation_client():
+    """Always bind synthetic evidence to a temporary loopback server and a new key."""
+    key = secrets.token_urlsafe(32)
+    with local_server(key, simulation=True) as args:
+        with running_client(*args) as client:
+            yield client, key
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="Run synthetic HTTPS checks and exit")
+    args = parser.parse_args()
+    if args.check:
+        with simulation_client() as (client, key):
             for path, mode in ROUTES.items():
                 body = example(datetime.now(timezone.utc))
                 body["mode"] = mode
@@ -60,27 +96,8 @@ def check(server, sock, url, pem, key):
                 if len(tasks) != 2:
                     raise ValueError("Expected two synthetic tasks")
                 print(path, response.status_code, len(tasks), "synthetic tasks")
-    finally:
-        server.should_exit = True
-        thread.join(10)
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="Run isolated synthetic HTTPS checks and exit")
-    args = parser.parse_args()
-    key = secrets.token_urlsafe(32) if args.check else os.environ["ADVISOR_SIGNING_KEY"]
-    app = create_app(key, simulation=args.check)
-    root = Path(__file__).resolve().parents[2]
-    with TemporaryDirectory(dir=root, prefix=".advisor-tls-") as folder, socket.socket() as sock:
-        pem, private = certificate(folder)
-        sock.bind(("127.0.0.1", 0 if args.check else 8443))
-        url = f"https://127.0.0.1:{sock.getsockname()[1]}"
-        server = uvicorn.Server(uvicorn.Config(app, ssl_certfile=pem, ssl_keyfile=private,
-                                               access_log=False, log_level="warning"))
-        if args.check:
-            check(server, sock, url, pem, key)
-        else:
+    else:
+        with local_server(os.environ["ADVISOR_SIGNING_KEY"], simulation=False) as (server, sock, url, pem):
             print(f"$env:ADVISOR_URL = '{url}'\n$env:SSL_CERT_FILE = '{pem}'", flush=True)
             server.run(sockets=[sock])
 

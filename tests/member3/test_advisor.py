@@ -1,18 +1,14 @@
 import copy
 from datetime import datetime, timedelta, timezone
 import json
-import os
 from pathlib import Path
 import secrets
 import sys
-import tempfile
 import unittest
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "agentic-intelligence"))
-WORKER = any((base / "agent/planning.py").is_file() for base in (ROOT, ROOT / "agentic-intelligence"))
 from starlette.testclient import TestClient
 from intelligence.api import create_app
 from intelligence.smoke import example, headers
@@ -22,7 +18,6 @@ from intelligence.validation.models import Snapshot
 
 KEY = secrets.token_urlsafe(32)
 PATH = "/internal/v1/optimize"
-ZIP = Path(os.getenv("MEMBER3_ZIP", ROOT.parent / "Member-3-Assignment.zip"))
 
 
 class Advisor(unittest.TestCase):
@@ -197,21 +192,7 @@ class Advisor(unittest.TestCase):
             self.assertEqual(c.post(PATH, json=self.body, headers=h).status_code, 422)
 
 
-@unittest.skipUnless(ZIP.is_file() or WORKER,
-                     "Supply the team ZIP or merge agent/ to run worker tests")
 class Worker(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if not WORKER:
-            tmp = tempfile.TemporaryDirectory(dir=ROOT)
-            cls.addClassCleanup(tmp.cleanup)
-            with zipfile.ZipFile(ZIP) as archive:
-                for name in archive.namelist():
-                    if name.startswith("agent/") and name.endswith((".py", ".sql")):
-                        archive.extract(name, tmp.name)
-            sys.path.insert(0, tmp.name)
-            cls.addClassCleanup(sys.path.remove, tmp.name)
-
     def test_selection(self):
         from agent.planning import select
         now = datetime.now(timezone.utc)

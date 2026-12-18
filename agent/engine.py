@@ -16,6 +16,20 @@ def require(ok):
         raise PermissionError("mismatched service or job context")
 
 
+def fresh_weather(weather):
+    """Apply the advisor's freshness window to cached plans and delayed responses too."""
+    if not weather or weather.get("stale") is not False or not weather.get("source"):
+        return False
+    try:
+        age = now() - date_time(weather.get("updated_at"))
+    except ValueError:
+        return False
+    return (
+        timedelta(0) <= age <= timedelta(hours=2)
+        and (weather.get("current") or {}).get("temperature_c") is not None
+    )
+
+
 class Agent:
     def __init__(self, store, central, router, advisor=None):
         self.store, self.central, self.router, self.advisor = store, central, router, advisor
@@ -178,18 +192,18 @@ class Turn:
         weather = self.tool("weather")
         if weather:
             require(weather["farm_id"] == e.farm_id)
-            if weather["source"] == "SIMULATION":
+            if weather.get("source") == "SIMULATION":
                 self.prefix.append("[" + self.w("simulation") + "]")
         if intent == "weather":
-            return self.reply(self.w.weather(weather) if weather else self.w("unknown"))
+            return self.reply(self.w.weather(weather) if fresh_weather(weather) else self.w("unknown"))
         risk = self.tool("risk")
         if risk:
             require(risk["farm_id"] == e.farm_id)
             if self.inc and risk["assessment_id"] != self.inc["assessment_id"]:
                 raise Conflict()
             self.prefix.append(self.w.risk(risk, constraints.changes(risk, weather or {})))
-        if not weather or weather["stale"] is not False or not weather.get("current"):
-            return self.reply(self.w.weather(weather) if weather else self.w("unknown"))
+        if not fresh_weather(weather):
+            return self.reply(self.w("unknown"))
         if not risk or risk["severity"] == "UNKNOWN":
             return self.reply(self.w("evidence"))
         if intent == "risk":
@@ -279,30 +293,32 @@ class Turn:
         if not self.agent.advisor:
             return self.reply(self.w("evidence"))
         raw = self.agent.advisor.advise(e, snapshot)
+        if raw is None:
+            return self.reply(self.w("no_fit") if self.limits or missed else self.w("evidence"))
         try:
             proposal = planning.select(raw, snapshot)
         except (ValueError, KeyError, TypeError):
             return self.reply(self.w("no_fit") if self.limits or missed else self.w("evidence"))
+        # The advisor call can outlive the snapshot, including on a read-only preview.
+        self.load()
+        if (
+            self.closed
+            or (self.inc and self.inc["assessment_id"] != risk["assessment_id"])
+            or self.res["version"] != snapshot["resources"]["version"]
+        ):
+            raise Conflict()
+        latest = self.tool("weather")
+        if not fresh_weather(latest) or latest["farm_id"] != e.farm_id:
+            return self.reply(self.w("unknown"))
+        if any(latest.get(k) != weather.get(k) for k in (
+            "source", "current", "hourly_forecast", "hazards", "change_codes"
+        )):
+            raise Conflict()
         if intent in ("guidance", "preview"):
             return self.describe(proposal, plots, snapshot, published=False)
         if current and all(plan.get(k) == v for k, v in proposal.items()):
             return self.describe(plan, plots, snapshot)
         body = planning.build(e, snapshot, plan, proposal)
-        self.load()
-        if (
-            self.closed
-            or self.inc["assessment_id"] != body["assessment_id"]
-            or self.res["version"] != body["resource_version"]
-        ):
-            raise Conflict()
-        latest = self.tool("weather")
-        if (
-            not latest
-            or latest.get("stale") is not False
-            or not latest.get("current")
-            or latest["farm_id"] != e.farm_id
-        ):
-            return self.reply(self.w("unknown"))
         key = uid(e.event_id, "publish")
         # Record intended revision before PUT, including when a receipt is lost.
         self.db.row_write(

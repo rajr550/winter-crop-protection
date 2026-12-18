@@ -66,6 +66,8 @@ def put(d, k, v):
 def parse(text):
     if text in INTENTS:
         return Decision(intent=INTENTS[text])
+    if match := re.fullmatch(r"guidance (general|water|covers|equipment|timing|priority)", text):
+        return Decision(intent="guidance", topic=match[1])
     if match := re.fullmatch(r"(?:why|explain|क्यों|का)(?: (\d+))?", text):
         return Decision(intent="explain", task_number=int(match[1]) if match[1] else None)
     preview = text.startswith(("what if ", "preview "))

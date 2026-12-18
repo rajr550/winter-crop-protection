@@ -50,17 +50,51 @@ def retry_delay(value, attempt):
         )
 
 
+def advisor_payload(snapshot):
+    """Keep central-only metadata and historical notes out of the signed request."""
+    def pick(record, *keys):
+        return {key: record[key] for key in keys if key in record}
+
+    body = pick(snapshot, "mode", "preview", "constraints", "expired_task_ids",
+                "change_codes", "topic", "language", "plots", "location")
+    body["resources"] = pick(snapshot["resources"], "farm_id", "version", "resources",
+                             "additional_constraints")
+    signals = ("farm_id", "hazards", "change_codes")
+    risk = pick(snapshot["risk"], *signals, "assessment_id", "severity", "hazard_type",
+                "expected_start", "expected_end")
+    risk["plot_assessments"] = [
+        pick(row, "plot_id", "risk_level") for row in snapshot["risk"]["plot_assessments"]
+    ]
+    body["risk"] = risk
+    weather = snapshot["weather"]
+    forecast = pick(weather, *signals, "source", "updated_at", "stale")
+    forecast["current"] = pick(weather["current"], "temperature_c")
+    if "hourly_forecast" in weather:
+        forecast["hourly_forecast"] = [
+            pick(hour, "time", "temperature_c") for hour in weather["hourly_forecast"]
+        ]
+    body["weather"] = forecast
+    body["previous_tasks"] = [
+        pick(task, "task_id", "plot_id", "status", "action", "deadline")
+        for task in snapshot["previous_tasks"]
+    ]
+    return body
+
+
 class Service:
     def __init__(self, url, secret, audience="central", client=None):
         parsed = httpx.URL(url)
         if (
             parsed.scheme != "https"
             or not parsed.host
+            or parsed.path != "/"
             or parsed.userinfo
             or parsed.query
             or parsed.fragment
         ):
             raise ValueError("expected HTTPS service origin")
+        if len(secret.encode()) < 32:
+            raise ValueError("service signing key must be at least 32 bytes")
         self.url = url.rstrip("/")
         self.key, self.aud = secret, audience
         self.client = client or httpx.Client(timeout=10, follow_redirects=False)
@@ -92,7 +126,9 @@ class Service:
                 continue
             r.raise_for_status()
             result = r.json()
-            if result["success"] is not True or result["error"] is not None:
+            if not isinstance(result, dict):
+                raise ValueError("invalid service envelope")
+            if result.get("success") is not True or result["error"] is not None:
                 raise ValueError("failed service response")
             return result["data"]
 
@@ -135,12 +171,12 @@ class Service:
         )
 
     def advise(self, e, data):
-        # Give Member 3 the minimum context required, without names or chat.
-        path = "/internal/v1/optimize" if data["mode"] == "plan" else "/internal/v1/guidance"
-        key = uid(e.event_id, path + hashlib.sha256(encode(data).encode()).hexdigest())
         try:
+            data = advisor_payload(data)
+            path = "/internal/v1/optimize" if data["mode"] == "plan" else "/internal/v1/guidance"
+            key = uid(e.event_id, path + hashlib.sha256(encode(data).encode()).hexdigest())
             return self.call("POST", path, dict(sub="crop-agent-v1", farm_id=e.farm_id), data, key)
-        except (httpx.HTTPError, Retryable, ValueError, KeyError) as exc:
+        except (httpx.HTTPError, Conflict, Retryable, ValueError, KeyError, TypeError) as exc:
             raise Unavailable() from exc
 
 

@@ -2,8 +2,11 @@
 
 import argparse
 import json
+from contextlib import ExitStack
 from copy import deepcopy
 from datetime import timedelta
+from pathlib import Path
+import sys
 from uuid import uuid4
 
 from .commands import Commands
@@ -11,7 +14,7 @@ from .constraints import timestamp
 from .contracts import Event, now, uid
 from .engine import Agent
 from .store import Store, accept, reserve
-from .tools import Conflict
+from .tools import Conflict, Service
 
 
 def ident(n):
@@ -267,6 +270,8 @@ def main():
     p.add_argument("--lang", choices=["en", "hi", "mr"], default="en")
     p.add_argument("--chat", action="store_true")
     p.add_argument("--frames", action="store_true")
+    p.add_argument("--member3", action="store_true",
+                   help="Use the Member 3 planner over temporary, verified local HTTPS")
     p.add_argument(
         "--live-model", action="store_true", help="Use configured model with synthetic services"
     )
@@ -277,6 +282,21 @@ def main():
 
         router = model()
     f = Fixture(lang=args.lang, router=router)
+    with ExitStack() as stack:
+        stack.callback(f.db.db.close)
+        if args.member3:
+            path = str(Path(__file__).resolve().parents[1] / "agentic-intelligence")
+            sys.path.insert(0, path)
+            stack.callback(sys.path.remove, path)
+            from intelligence.local_https import simulation_client
+
+            client, key = stack.enter_context(simulation_client())
+            f.agent.advisor = Service(str(client.base_url), key, "advisor", client=client)
+            print("Member 3 advisor | signed local HTTPS | synthetic catalogue")
+        run_demo(f, args)
+
+
+def run_demo(f, args):
     if args.chat:
         f.data["risk"]["plot_assessments"][0]["risk_level"] = "MODERATE"
         f.data["farm"]["plots"][0]["growth_stage"] = "Seedling"
@@ -293,6 +313,7 @@ def main():
     if args.chat:
         prompt = None
         print("weather / risk / plan / resources / why 1 / cheaper / task 1 failed / reset limits")
+        print("guidance water / guidance covers / guidance equipment / guidance timing / guidance priority")
         print("water 2000, workers 2, budget 500 / power outage / covers 1 / time 40 min")
         print("what if pump failed / yes / no / quit")
         while True:
