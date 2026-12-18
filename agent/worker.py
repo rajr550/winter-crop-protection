@@ -1,11 +1,20 @@
 """Run one long-polling consumer per ECS task. Scale with the FIFO group count."""
 
+import argparse
 import json
 import os
 import threading
 import time
 from contextlib import contextmanager
 
+from .aws_runtime import (
+    RECEIVE_LIMIT,
+    VISIBILITY,
+    CloudDisabled,
+    client,
+    connect_queue,
+    live_session,
+)
 from .contracts import Event
 from .engine import Agent
 from .store import Store, sql
@@ -16,28 +25,20 @@ def log(label, **fields):
     print(json.dumps(dict(operation=label, **fields)), flush=True)
 
 
-def aws(name):
-    import boto3
-    from botocore.config import Config
-
-    return boto3.client(
-        name,
-        config=Config(
-            connect_timeout=4,
-            read_timeout=30,
-            retries={"mode": "standard", "total_max_attempts": 2},
-        ),
-    )
-
-
-def model():
+def model(*, allow_aws=False, session=None):
     provider = os.getenv("MODEL_PROVIDER", "bedrock")
     if provider == "commands":
         from .commands import Commands
 
         return Commands()
     if provider == "bedrock":
-        return Router(os.environ["BEDROCK_MODEL_ID"], bedrock=aws("bedrock-runtime"))
+        if session is None and not allow_aws:
+            raise CloudDisabled(
+                "Bedrock inference is disabled. Use --chat without --live-model for offline testing."
+            )
+        model_id = os.environ["BEDROCK_MODEL_ID"]
+        session = session or live_session(allow_aws=allow_aws)
+        return Router(model_id, bedrock=client(session, "bedrock-runtime"))
     if provider == "openai":
         return Router(
             os.getenv("OPENAI_MODEL", "gpt-6.2-sol"), openai_key=os.environ["OPENAI_API_KEY"]
@@ -53,7 +54,7 @@ def heartbeat(queue, url, handle, interval=40):
         while not done.wait(interval):
             try:
                 queue.change_message_visibility(
-                    QueueUrl=url, ReceiptHandle=handle, VisibilityTimeout=120
+                    QueueUrl=url, ReceiptHandle=handle, VisibilityTimeout=VISIBILITY
                 )
             except Exception as exc:
                 log("renew_failed", error=type(exc).__name__)
@@ -67,12 +68,12 @@ def heartbeat(queue, url, handle, interval=40):
         thread.join(timeout=2)
 
 
-def poll(queue, url, agent):
+def poll(queue, url, agent, *, wait_seconds=20):
     data = queue.receive_message(
         QueueUrl=url,
         MaxNumberOfMessages=1,
-        WaitTimeSeconds=20,
-        VisibilityTimeout=120,
+        WaitTimeSeconds=wait_seconds,
+        VisibilityTimeout=VISIBILITY,
         MessageSystemAttributeNames=[
             "MessageGroupId",
             "MessageDeduplicationId",
@@ -100,7 +101,7 @@ def poll(queue, url, agent):
             log("completed", latency_ms=int(1000 * (time.monotonic() - start)), **meta)
         except Exception as exc:
             log("failed", error=type(exc).__name__, **meta)
-            if event and attempt >= 5:
+            if event and attempt >= RECEIVE_LIMIT:
                 agent.store.review(event, "SQS_RETRY_LIMIT")
             if getattr(getattr(agent.store, "db", None), "closed", False):
                 raise
@@ -135,6 +136,17 @@ def deliver_loop(dsn, service):
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="AWS SQS worker. Live use may incur charges.", allow_abbrev=False
+    )
+    parser.add_argument(
+        "--allow-aws",
+        action="store_true",
+        help="Explicitly allow chargeable AWS requests for this process",
+    )
+    args = parser.parse_args()
+    if not args.allow_aws:
+        parser.error("AWS disabled. Use python -m agent.aws_check for the local integration test.")
     env = os.environ
     dsn = env["DATABASE_URL"]
     if not dsn.startswith(("postgresql://", "postgres://")):
@@ -145,12 +157,17 @@ def main():
         if env.get("ADVISOR_URL")
         else None
     )
-    agent = Agent(Store(dsn), service, model(), advisor)
-    sqs = aws("sqs")
+    try:
+        session = live_session(allow_aws=args.allow_aws)
+        binding = connect_queue(session, env["QUEUE_URL"], env["CROP_AWS_ACCOUNT_ID"])
+    except (CloudDisabled, ValueError) as exc:
+        parser.error(str(exc))
+    router = model(session=session)
+    agent = Agent(Store(dsn), service, router, advisor)
     deliveries = threading.Thread(target=deliver_loop, args=(dsn, service), daemon=True)
     deliveries.start()
     while deliveries.is_alive():
-        poll(sqs, env["QUEUE_URL"], agent)
+        poll(binding.sqs, binding.url, agent)
     raise RuntimeError("delivery worker stopped")
 
 

@@ -35,6 +35,12 @@ ack = dict(type="ACK", message_id=saved["message_id"],
 5. Use `history(cursor, server_context, after=0)` for reconnect pages. The context must supply server-verified farmer_id, farm_id, conversation_id and incident_id attributes. Internal callbacks are sent to POST /internal/v1/deliveries. Deduplicate by delivery_id. An offline device is a successful zero-recipient delivery. Clients recover from persisted history.
 6. S1 publishes immediate inbox and push alerts independently. On closure S1 deactivates plans, cancels scheduled jobs and publishes FROST_RESOLVED. Member 2 deactivates its local follow-ups and posts the status once. An obsolete follow-up is ignored.
 
+### Queue publisher for Member 1
+
+For offline testing, run `python -m agent.aws_check` with the [development dependencies](requirements-dev.txt). It exercises [the publisher](agent/aws_runtime.py), worker and local reply gateway, including a duplicate event. The fake account and in-memory queue exist only inside the test process.
+
+For an approved deployment, initialise one `live_session(allow_aws=...)` using the server operator's explicit startup flag. Configure AWS_DEFAULT_REGION and CROP_AWS_ACCOUNT_ID on the server. Call `connect_queue(session, queue_url, account_id)` once and reuse its binding. For each committed outbox entry call `publish_saved_event(binding, event)` and mark it sent only after a successful return. Keep failed entries for retry. Never derive the flag, queue URL, account or event IDs from a farmer message. The producer role needs sqs:GetQueueAttributes and sqs:SendMessage on the main queue. Member 2 only consumes.
+
 ### Worker requests
 
 Configure CENTRAL_URL as an HTTPS origin without /api/v1. Use the v1 success/error envelope on all endpoints including callbacks. Return the committed record on writes. Use 409 for stale versions, validate idempotency keys before version checks on retries, and reject the same key with a different body.

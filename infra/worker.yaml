@@ -1,6 +1,16 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Winter Crop Protection agent workers. Use the S1 database and network.
 Parameters:
+  BillingAcknowledgement:
+    Type: String
+    Default: BLOCKED
+    AllowedValues: [BLOCKED, I_ACCEPT_AWS_CHARGES]
+    Description: Required for deployment. Even with zero workers the stack may cost money.
+  QueueOwnership:
+    Type: String
+    Default: create
+    AllowedValues: [create, existing]
+    Description: Use existing if Member 1 manages crop-agent-v1.fifo in this account and region.
   Image:
     Type: String
     Description: Private ECR image URI with immutable tag or digest
@@ -25,19 +35,27 @@ Parameters:
     AllowedPattern: '[a-zA-Z0-9.:_-]+'
   WorkerCount:
     Type: Number
-    Default: 2
+    Default: 0
     MinValue: 0
     MaxValue: 10
+Rules:
+  RequireBillingAcknowledgement:
+    Assertions:
+      - Assert: !Equals [!Ref BillingAcknowledgement, I_ACCEPT_AWS_CHARGES]
+        AssertDescription: Accept potential AWS charges explicitly before deploying.
 Conditions:
+  CreateQueue: !Equals [!Ref QueueOwnership, create]
   HasAdvisor: !Not [!Equals [!Ref AdvisorUrl, '']]
 Resources:
   DeadLetters:
+    Condition: CreateQueue
     Type: AWS::SQS::Queue
     Properties:
       FifoQueue: true
       SqsManagedSseEnabled: true
       MessageRetentionPeriod: 1209600
   Queue:
+    Condition: CreateQueue
     Type: AWS::SQS::Queue
     Properties:
       QueueName: crop-agent-v1.fifo
@@ -49,6 +67,7 @@ Resources:
         deadLetterTargetArn: !GetAtt DeadLetters.Arn
         maxReceiveCount: 5
   QueuePolicy:
+    Condition: CreateQueue
     Type: AWS::SQS::QueuePolicy
     Properties:
       Queues: [!Ref Queue, !Ref DeadLetters]
@@ -63,6 +82,7 @@ Resources:
               Bool:
                 aws:SecureTransport: 'false'
   DeadLetterAlarm:
+    Condition: CreateQueue
     Type: AWS::CloudWatch::Alarm
     Properties:
       Namespace: AWS/SQS
@@ -83,7 +103,7 @@ Resources:
       MetricName: ApproximateAgeOfOldestMessage
       Dimensions:
         - Name: QueueName
-          Value: !GetAtt Queue.QueueName
+          Value: crop-agent-v1.fifo
       Statistic: Maximum
       Period: 60
       EvaluationPeriods: 2
@@ -137,8 +157,11 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility]
-                Resource: !GetAtt Queue.Arn
+                Action: [sqs:GetQueueAttributes, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility]
+                Resource: !If
+                  - CreateQueue
+                  - !GetAtt Queue.Arn
+                  - !Sub 'arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:crop-agent-v1.fifo'
               - Effect: Allow
                 Action: bedrock:InvokeModel
                 Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}
@@ -154,9 +177,12 @@ Resources:
       ContainerDefinitions:
         - Name: agent
           Image: !Ref Image
+          Command: [python, -m, agent.worker, --allow-aws]
           Essential: true
           Environment:
-            - {Name: QUEUE_URL, Value: !Ref Queue}
+            - {Name: CROP_AWS_ACCOUNT_ID, Value: !Ref 'AWS::AccountId'}
+            - Name: QUEUE_URL
+              Value: !Sub 'https://sqs.${AWS::Region}.${AWS::URLSuffix}/${AWS::AccountId}/crop-agent-v1.fifo'
             - {Name: CENTRAL_URL, Value: !Ref CentralUrl}
             - {Name: ADVISOR_URL, Value: !Ref AdvisorUrl}
             - {Name: BEDROCK_MODEL_ID, Value: !Ref ModelId}
@@ -190,10 +216,11 @@ Resources:
           Subnets: !Ref PrivateSubnets
 Outputs:
   QueueUrl:
-    Value: !Ref Queue
+    Value: !Sub 'https://sqs.${AWS::Region}.${AWS::URLSuffix}/${AWS::AccountId}/crop-agent-v1.fifo'
   QueueArn:
-    Value: !GetAtt Queue.Arn
+    Value: !Sub 'arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:crop-agent-v1.fifo'
   DLQ:
+    Condition: CreateQueue
     Value: !Ref DeadLetters
   WorkerSecurityGroup:
     Value: !Ref WorkersSG

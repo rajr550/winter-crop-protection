@@ -262,29 +262,61 @@ class Fixture:
         return dict(tasks=tasks, estimated_cost_inr=spent, remaining_risks=["SIMULATION ONLY"])
 
 
+def chat_loop(f, process, show):
+    """Run a terminal conversation with either direct or queued event handling."""
+    f.data["risk"]["plot_assessments"][0]["risk_level"] = "MODERATE"
+    f.data["farm"]["plots"][0]["growth_stage"] = "Seedling"
+    show(process(f.event()))
+    prompt = None
+    print("weather / risk / plan / resources / why 1 / cheaper / task 1 failed / reset limits")
+    print("water 2000, workers 2, budget 500 / power outage / covers 1 / time 40 min")
+    print("what if pump failed / yes / no / quit")
+    while True:
+        try:
+            t = input("> ").strip()
+        except EOFError:
+            break
+        if t == "quit":
+            break
+        if not t or len(t) > 2000:
+            continue
+        if prompt and t.casefold() in ("yes", "no", "haan", "nahi", "हाँ", "नहीं", "होय", "नाही"):
+            event = f.inbound(prompt=prompt, yes=t.casefold() in ("yes", "haan", "हाँ", "होय"))
+            prompt = None
+        else:
+            event = f.inbound(t)
+        frame = process(event)
+        show(frame)
+        if frame and frame["type"] == "CONFIRMATION_REQUEST":
+            prompt = frame
+
+
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(allow_abbrev=False)
     p.add_argument("--lang", choices=["en", "hi", "mr"], default="en")
     p.add_argument("--chat", action="store_true")
     p.add_argument("--frames", action="store_true")
+    p.add_argument(
+        "--allow-aws", action="store_true", help="Allow chargeable Bedrock use with --live-model"
+    )
     p.add_argument(
         "--live-model", action="store_true", help="Use configured model with synthetic services"
     )
     args = p.parse_args()
     router = None
     if args.live_model:
+        from .aws_runtime import CloudDisabled
         from .worker import model
 
         try:
-            router = model()
+            router = model(allow_aws=args.allow_aws)
+        except CloudDisabled as exc:
+            p.error(str(exc))
         except KeyError as exc:
             p.error(f"Set {exc.args[0]} before using --live-model. See README.md.")
         except ModuleNotFoundError as exc:
             p.error(f"Missing {exc.name}. Run python -m pip install -r requirements.txt.")
     f = Fixture(lang=args.lang, router=router)
-    if args.chat:
-        f.data["risk"]["plot_assessments"][0]["risk_level"] = "MODERATE"
-        f.data["farm"]["plots"][0]["growth_stage"] = "Seedling"
     print("SIMULATION | Synthetic farmer, weather, evidence and plans")
     if args.live_model and hasattr(router, "model"):
         print(f"Configured model: {router.model}. Only farmer text turns use the model.")
@@ -297,31 +329,10 @@ def main():
                 json.dumps(frame, ensure_ascii=False, indent=2) if args.frames else frame["content"]
             )
 
-    event = f.event()
-    show(f.agent.process(event))
     if args.chat:
-        prompt = None
-        print("weather / risk / plan / resources / why 1 / cheaper / task 1 failed / reset limits")
-        print("water 2000, workers 2, budget 500 / power outage / covers 1 / time 40 min")
-        print("what if pump failed / yes / no / quit")
-        while True:
-            try:
-                t = input("> ").strip()
-            except EOFError:
-                break
-            if t == "quit":
-                break
-            if not t or len(t) > 2000:
-                continue
-            if prompt and t.casefold() in ("yes", "no", "haan", "nahi", "हाँ", "नहीं", "होय", "नाही"):
-                frame = f.chat(prompt=prompt, yes=t.casefold() in ("yes", "haan", "हाँ", "होय"))
-                prompt = None
-            else:
-                frame = f.chat(t)
-            show(frame)
-            if frame and frame["type"] == "CONFIRMATION_REQUEST":
-                prompt = frame
+        chat_loop(f, f.agent.process, show)
     else:
+        show(f.agent.process(f.event()))
         f.data["plan"]["version"] = 3  # simulate prior S1 revisions from the acceptance sheet
         prompt = f.chat(
             {"en": "pump failed", "hi": "मेरा पानी का पंप खराब हो गया है", "mr": "पंप बंद आहे"}[args.lang]

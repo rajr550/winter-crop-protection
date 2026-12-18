@@ -12,6 +12,31 @@ The Python worker consumes protocol 1.0 events, selects tools for farmer message
 
 See [the combined conversation](examples/combined-turn.json) and [planner request](examples/combined-request.json).
 
+## Test the AWS integration offline
+
+Run these commands from the project folder on the original Windows laptop. No AWS credentials, deployment or live model are needed.
+
+~~~powershell
+$env:PYTHONPATH = ".localdeps"
+python -X utf8 -m agent.aws_check
+python -X utf8 -m agent.aws_check --chat
+~~~
+
+On a fresh checkout, create a virtual environment with `python -m venv .venv` and run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`. Use that Python executable for both commands above and skip the PYTHONPATH line.
+
+The check blocks network connections and uses synthetic credentials. Boto3 talks to in-process Moto for STS and SQS FIFO. Botocore supplies scripted Bedrock Converse responses. A synthetic central system sends a frost event twice, then a question, a water and pump report and a confirmation. Expect `PASS`, four deliveries to a local gateway, and plan version 2. SQLite, the farm and the planner are local. No messages reach a device.
+
+Interactive mode uses the same queue and worker with the offline command parser. Try these lines in order, or add `--lang hi` or `--lang mr` to change the reply language.
+
+~~~text
+Mere paas sirf 1000 litre paani hai aur pump kharab hai
+haan
+resources
+quit
+~~~
+
+The worker asks for approval before updating either value. Each session starts fresh. The offline check has no live switch. The separate worker and Bedrock demo require an explicit `--allow-aws` flag for live AWS access.
+
 ## Run the demo
 
 Use Python 3.10–3.12 in the project root. On the original development machine the offline demo can run immediately with `python -X utf8 -m agent.demo --lang hi`. For a fresh checkout on Windows run the following in PowerShell.
@@ -64,15 +89,15 @@ quit
 
 For example, ask “Why is the tomato plot first?” and then “What if there's no power?” A preview leaves farm records and the published plan unchanged. For real services, the agricultural recommendations still come from Member 3. When that service is absent or returns unsupported material the agent withholds advice.
 
-## Run the event worker
+## Run the live event worker only after approving AWS costs
 
 Install dependencies and apply [the schema](agent/schema.sql) on the shared PostgreSQL instance. Set DATABASE_URL, QUEUE_URL, AWS_DEFAULT_REGION, CENTRAL_URL and CENTRAL_SIGNING_KEY. Set ADVISOR_URL and ADVISOR_SIGNING_KEY to connect Member 3. The default model requires BEDROCK_MODEL_ID. See [the integration agreement](HANDOFF.md) before enabling real writes.
 
 ~~~powershell
-python -m agent.worker
+python -m agent.worker --allow-aws
 ~~~
 
-For a deployment using only explicit commands, set `MODEL_PROVIDER=commands`. This uses the real queue, database, central API and planner adapters with a restricted command vocabulary and no model calls. The worker never imports the simulated farm or planner. The Bedrock and OpenAI routers use the same [validated decision format](examples/decision.schema.json).
+Set `CROP_AWS_ACCOUNT_ID` to the intended 12-digit account ID before startup. STS checks the account and rejects root credentials. The worker validates the regional queue URL, encryption, visibility and dead-letter policy before polling. See the [deployment guide](infra/README.md) for permissions. Even with `MODEL_PROVIDER=commands`, this worker uses a real queue and database. The Bedrock and OpenAI routers use the same [validated decision format](examples/decision.schema.json).
 
 ## Try the real model
 
@@ -80,8 +105,10 @@ Use an AWS identity with permission to invoke a regional Bedrock model supportin
 
 ~~~powershell
 $env:AWS_DEFAULT_REGION = 'your-region'
+$env:CROP_AWS_ACCOUNT_ID = 'your-12-digit-account-id'
+$env:MODEL_PROVIDER = 'bedrock'
 $env:BEDROCK_MODEL_ID = 'your-regional-model-id'
-python -X utf8 -m agent.demo --lang hi --chat --live-model
+python -X utf8 -m agent.demo --lang hi --chat --live-model --allow-aws
 ~~~
 
 Use the Python executable from your virtual environment if it is not activated. For OpenAI configure OPENAI_API_KEY securely outside the repository. Set OPENAI_MODEL to a tool-capable model available in your account if the configured default is unavailable.
@@ -116,7 +143,7 @@ python -X utf8 -m agent.examples
 
 The first command skips the PostgreSQL concurrency check unless TEST_DATABASE_URL points at an isolated test database. The second runs the whole suite with a disposable password-protected loopback cluster using PostgreSQL 18 on Windows. Set PG_BIN if installed elsewhere. Simulated errors in the test log exercise retry paths. The third regenerates synthetic JSON examples with fresh expiry times and deadlines.
 
-The local verification run passed 56 tests, including PostgreSQL concurrency, confirmation across workers, model follow-ups, evidence checks, provider failures and stale recommendations. Bedrock, SQS and OpenAI tests used scripted responses or SDK stubs. HTTP tests used mocked transports. The AWS template previously passed cfn-lint. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
+Install requirements-dev.txt for the AWS emulation and template tests. The suite also checks PostgreSQL concurrency, confirmation across workers, model follow-ups, evidence checks, provider failures and stale recommendations. Provider responses are scripted or emulated. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
 
 ## Integration guides
 

@@ -1,0 +1,3 @@
+-r requirements.txt
+moto[sqs,sts]>=5.1,<6
+PyYAML>=6,<7
