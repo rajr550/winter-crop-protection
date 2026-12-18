@@ -1,0 +1,27 @@
+{
+  "farm_id": "00000000-0000-4000-8000-000000000102",
+  "farmer_id": "00000000-0000-4000-8000-000000000101",
+  "total_area_acres": 7,
+  "plots": [
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000103",
+      "area_acres": 4,
+      "crop": "Wheat",
+      "variety": null,
+      "sowing_date": "2026-11-10",
+      "growth_stage": "Vegetative",
+      "soil_type": "Loamy",
+      "boundary": null
+    },
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000104",
+      "area_acres": 3,
+      "crop": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-10-15",
+      "growth_stage": "Fruiting",
+      "soil_type": null,
+      "boundary": null
+    }
+  ]
+}

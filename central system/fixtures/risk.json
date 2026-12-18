@@ -1,0 +1,23 @@
+{
+  "assessment_id": "00000000-0000-4000-8000-000000000105",
+  "farm_id": "00000000-0000-4000-8000-000000000102",
+  "hazard_type": "FROST",
+  "severity": "HIGH",
+  "expected_start": "2026-12-19T02:00:00+05:30",
+  "expected_end": "2026-12-19T06:00:00+05:30",
+  "plot_assessments": [
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000103",
+      "risk_level": "LOW"
+    },
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000104",
+      "risk_level": "HIGH"
+    }
+  ],
+  "confidence": null,
+  "reasons": [
+    "Demo event"
+  ],
+  "source_references": []
+}

@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "Task": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "plot_id": {
+          "format": "uuid",
+          "title": "Plot Id",
+          "type": "string"
+        },
+        "priority": {
+          "exclusiveMinimum": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PENDING",
+            "COMPLETED",
+            "INFEASIBLE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "deadline": {
+          "format": "date-time",
+          "title": "Deadline",
+          "type": "string"
+        },
+        "required_resources": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Required Resources",
+          "type": "object"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "references": {
+          "items": {},
+          "title": "References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id",
+        "plot_id",
+        "priority",
+        "action",
+        "status",
+        "deadline",
+        "required_resources",
+        "reason",
+        "references"
+      ],
+      "title": "Task",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "plan_id": {
+      "format": "uuid",
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "format": "uuid",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "expected_version": {
+      "minimum": 0,
+      "title": "Expected Version",
+      "type": "integer"
+    },
+    "resource_version": {
+      "exclusiveMinimum": 0,
+      "title": "Resource Version",
+      "type": "integer"
+    },
+    "assessment_id": {
+      "format": "uuid",
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "status": {
+      "const": "ACTIVE",
+      "title": "Status",
+      "type": "string"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/Task"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Tasks",
+      "type": "array"
+    },
+    "estimated_cost_inr": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Estimated Cost Inr"
+    },
+    "remaining_risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Remaining Risks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "plan_id",
+    "incident_id",
+    "expected_version",
+    "resource_version",
+    "assessment_id",
+    "status",
+    "tasks",
+    "estimated_cost_inr",
+    "remaining_risks"
+  ],
+  "title": "Proposal",
+  "type": "object"
+}

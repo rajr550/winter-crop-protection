@@ -1,0 +1,24 @@
+[project]
+name = "winter-central"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]",
+    "sqlalchemy>=2,<3",
+    "alembic",
+    "psycopg[binary]>=3.2",
+    "pyjwt[crypto]>=2.10,<3",
+    "shapely>=2",
+    "pydantic>=2.10,<3",
+    "boto3>=1.45.3",
+    "pywebpush>=2.5.0",
+]
+[dependency-groups]
+dev = ["pytest","ruff","pgserver"]
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B"]
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends","fastapi.Header"]
