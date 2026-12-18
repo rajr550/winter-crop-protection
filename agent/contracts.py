@@ -147,7 +147,9 @@ class Decision(Write):
         "explain",
         "clarify",
         "reset",
+        "answer",
     ]
+    style: Literal["en", "hi", "mr", "hinglish"] | None = None
     topic: Literal["general", "water", "covers", "equipment", "timing", "priority"] = "general"
     change: Resources = Field(default_factory=Resources)
     workers_delta: Annotated[StrictInt, Field(ge=-100000, le=100000)] = 0

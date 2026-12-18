@@ -6,9 +6,6 @@ import threading
 import time
 from contextlib import contextmanager
 
-import boto3
-from botocore.config import Config
-
 from .contracts import Event
 from .engine import Agent
 from .store import Store, sql
@@ -20,6 +17,9 @@ def log(label, **fields):
 
 
 def aws(name):
+    import boto3
+    from botocore.config import Config
+
     return boto3.client(
         name,
         config=Config(

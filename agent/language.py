@@ -3,6 +3,9 @@
 from datetime import datetime, timedelta, timezone
 
 COPY = {
+    "grounded": ("Advisory sources", "सलाह के स्रोत", "सल्ल्याचे स्रोत"),
+    "profile": ("Language and area", "भाषा और क्षेत्र", "भाषा व परिसर"),
+    "acres": ("acres", "एकड़", "एकर"),
     "help": (
         "Ask about risk, resources or your plan. Try 'water 2000, workers 2', 'why 1', 'cheaper' or 'task 1 failed'.",
         "मौसम, जोखिम, संसाधन या योजना पूछें। जैसे 'पानी 2000, मजदूर 2' या 'सस्ता विकल्प'।",
@@ -162,7 +165,11 @@ class Words:
         time = local(weather["updated_at"])
         if weather["stale"] or not weather.get("current"):
             return f"{self('unknown')} ({source}, {time})"
-        return f"{weather['current']['temperature_c']} °C ({source}, {time})"
+        lines = [f"{weather['current']['temperature_c']} °C ({source}, {time})"]
+        for hour in (weather.get("hourly_forecast") or [])[:12]:
+            if hour.get("time") and hour.get("temperature_c") is not None:
+                lines.append(f"{local(hour['time'])} — {hour['temperature_c']} °C")
+        return "\n".join(lines)
 
     def risk(self, risk, codes=()):
         start = risk.get("expected_start")

@@ -6,7 +6,9 @@ from pathlib import Path
 
 from .contracts import Decision, Event, Incoming
 from .demo import Fixture
+from .dialogue import read_specs
 from .planning import Proposal
+from .tools import schema
 
 
 def write(name, data):
@@ -23,6 +25,13 @@ def main():
     write("incoming.schema.json", Incoming.model_json_schema())
     write("proposal.schema.json", Proposal.model_json_schema())
     write("decision.schema.json", Decision.model_json_schema())
+    write(
+        "read-tools.json",
+        {
+            name: {"description": desc, "parameters": params}
+            for name, (desc, params) in read_specs(schema()).items()
+        },
+    )
     write("central-reads.json", f.data)
     original = f.advise
 

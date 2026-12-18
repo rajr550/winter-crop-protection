@@ -100,10 +100,29 @@
         "preview",
         "explain",
         "clarify",
-        "reset"
+        "reset",
+        "answer"
       ],
       "title": "Intent",
       "type": "string"
+    },
+    "style": {
+      "anyOf": [
+        {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Style"
     },
     "topic": {
       "default": "general",

@@ -2,11 +2,11 @@ from datetime import timedelta
 
 from pydantic import AwareDatetime, TypeAdapter
 
-from . import constraints, planning
+from . import constraints, dialogue, planning
 from .contracts import ID, Decision, Event, Resources, now, uid
 from .language import Words
 from .store import sql
-from .tools import Conflict, Unavailable
+from .tools import Conflict, Router, Unavailable
 
 date_time = TypeAdapter(AwareDatetime).validate_python
 
@@ -36,6 +36,7 @@ class Turn:
         self.input_version = None
         self.preview = {}
         self.choice = None
+        self.answer_deadlines = []
         self.work = e.event_id
         if e.event_type == "USER_MESSAGE":
             self.work = e.payload["message_id"]
@@ -77,6 +78,10 @@ class Turn:
         except Conflict:
             self.load()
             frame = self.reply(self.w("closed") if self.closed else self.w("changed"))
+        if isinstance(self.agent.router, Router):
+            frame = dialogue.personalize(self, frame, self.agent.router)
+            if self.choice and frame and frame.get("references") and not self.force:
+                frame = self.recheck(frame)
         return self.db.commit(
             e,
             self.work,
@@ -87,6 +92,35 @@ class Turn:
             self.new_limits,
             self.pending_limits,
         )
+
+    def recheck(self, frame):
+        """A multi-round model call can outlive a forecast, recommendation or approval."""
+        before = (self.inc, self.res["version"])
+        self.load()
+        self.prefix = []
+        if self.closed or before != (self.inc, self.res["version"]):
+            return self.reply(self.w("closed" if self.closed else "changed"))
+        weather = self.tool("weather")
+        if (
+            not weather
+            or weather["farm_id"] != self.e.farm_id
+            or weather.get("stale") is not False
+            or not weather.get("current")
+        ):
+            return self.reply(self.w("unknown"))
+        if frame.get("plan_id"):
+            plan = self.tool("plan")
+            if (
+                not plan
+                or plan["incident_id"] != self.e.incident_id
+                or (plan["plan_id"], plan["version"], plan["status"])
+                != (frame["plan_id"], frame["plan_version"], "ACTIVE")
+                or constraints.expired(plan)
+            ):
+                return self.reply(self.w("changed"))
+        if any(date_time(d) <= now() for d in self.answer_deadlines):
+            return self.reply(self.w("overdue"))
+        return frame
 
     def load(self):
         e = self.e
@@ -120,6 +154,35 @@ class Turn:
             plan_version=plan["version"] if plan else None,
         )
 
+    def route(self):
+        router = self.agent.router
+        reads = dialogue.Reads(self)
+
+        def run():
+            args = (self.msg["content"], self.history, self.lang)
+            decision = (
+                router.route(*args, reads=reads)
+                if isinstance(router, Router)
+                else router.route(*args)
+            )
+            return dict(decision=decision.model_dump(exclude_none=True), reads=reads.calls)
+
+        stored = self.db.effect(
+            uid(self.e.event_id, "route"), {"message_id": self.msg["message_id"]}, run
+        )
+        # Older workers stored the decision directly. Replay read arguments, never old answers.
+        choice = Decision.model_validate(stored.get("decision", stored))
+        if choice.intent == "answer" and not reads.calls:
+            for call in stored.get("reads", []):
+                reads.observe(call["name"], call["args"])
+        if choice.style:
+            self.lang = "hi" if choice.style == "hinglish" else choice.style
+            self.w = Words(self.lang)
+        elif reads.calls:
+            self.lang = reads.language
+            self.w = Words(self.lang)
+        return choice, reads
+
     def dispatch(self):
         e = self.e
         self.load()
@@ -149,19 +212,12 @@ class Turn:
                     return result
                 self.prefix.append(self.w("saved"))
             else:
-                # Replays use the same structured decision, even if a model is nondeterministic.
-                choice = Decision.model_validate(
-                    self.db.effect(
-                        uid(e.event_id, "route"),
-                        {"message_id": self.msg["message_id"]},
-                        lambda: self.agent.router.route(
-                            self.msg["content"], self.history, self.lang
-                        ).model_dump(exclude_none=True),
-                    )
-                )
+                choice, reads = self.route()
                 self.choice = choice
                 intent = choice.intent
                 topic = choice.topic
+                if intent == "answer":
+                    return reads.answer()
                 if intent in ("change", "preview", "replan", "reset"):
                     result = self.request(choice)
                     if result:
@@ -171,6 +227,10 @@ class Turn:
                     return self.reply(self.w.resource(self.res["resources"]))
                 if intent in ("help", "clarify"):
                     return self.reply(self.w(intent))
+        return self.resolve(intent, topic)
+
+    def resolve(self, intent, topic):
+        e = self.e
         if e.event_type == "FOLLOWUP_DUE" and not self.due():
             return
         if not self.inc and intent in ("auto", "plan", "explain"):
@@ -285,6 +345,8 @@ class Turn:
             return self.reply(self.w("no_fit") if self.limits or missed else self.w("evidence"))
         if intent in ("guidance", "preview"):
             return self.describe(proposal, plots, snapshot, published=False)
+        if intent != "auto":
+            raise PermissionError("read-only workflow")
         if current and all(plan.get(k) == v for k, v in proposal.items()):
             return self.describe(plan, plots, snapshot)
         body = planning.build(e, snapshot, plan, proposal)
@@ -358,8 +420,12 @@ class Turn:
                 "plan_version": plan["version"] if plan else None,
             }
 
-        bound = self.db.effect(
-            uid(self.e.event_id, "limits"), {"message": self.msg["message_id"]}, bind
+        bound = (
+            bind()
+            if choice.intent == "preview"
+            else self.db.effect(
+                uid(self.e.event_id, "limits"), {"message": self.msg["message_id"]}, bind
+            )
         )
         limits = bound["limits"]
         self.input_version = bound["plan_version"]
@@ -416,8 +482,13 @@ class Turn:
             pending = [t for t in pending if t["priority"] == self.choice.task_number]
             if not pending:
                 return self.reply(self.w("which_task"))
+        self.answer_deadlines.extend(t["deadline"] for t in pending)
+        sources = list(dict.fromkeys(r["source"] for t in pending for r in t["references"]))
+        details = self.w.summary(plan, pending, snapshot, explain)
+        if sources and not explain:
+            details += "\n" + self.w("grounded") + " — " + ", ".join(sources)
         return self.reply(
-            self.w.summary(plan, pending, snapshot, explain),
+            details,
             plan if published else None,
             [r for t in pending for r in t["references"]],
         )

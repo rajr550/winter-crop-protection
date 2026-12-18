@@ -4,6 +4,7 @@ The Python worker consumes protocol 1.0 events, selects tools for farmer message
 
 ## What the worker handles
 
+- Answer follow-ups using the last eight messages and fresh tool results. Bedrock Converse and the OpenAI Responses API support the same eight [read tools](examples/read-tools.json). English, Hindi, Marathi and Roman Hindi mixed with English (Hinglish) are supported by the model path.
 - Combine water, workers, power, pump status, cover area and budget in one versioned change. The farmer sees all differences and approves or refuses them together. Relative worker reports use the saved baseline.
 - Record incident-specific time limits, unavailable equipment and feedback on numbered tasks. Request revised options for failed, rejected, infeasible or overdue work. Explain priorities using S1 risk and the validated planner's reasons and sources.
 - Pass S1 weather changes and all at-risk plot stages and sowing dates to the planner. Compare up to 20 reviewed options by critical, high and moderate plot coverage, then total cost. Reject options exceeding aggregate capacities, deadlines or a requested price reduction. Report plots without actions.
@@ -43,6 +44,26 @@ Other commands include `pump failed`, `pump fixed`, `covers 1.5 acres`, `workers
 
 Each offline run starts a new in-memory SQLite database. Interactive mode uses two synthetic plots. The automatic smoke test retains the v1 pump scenario. The local planner uses fictional costs and actions for software testing. Free-form conversations require a configured model.
 
+Try this short exchange in command mode. The terminal turns `haan` or `nahi` into a structured response to the pending confirmation only.
+
+~~~text
+Mere paas sirf 2000 litre paani hai aur pump kharab hai.
+haan
+Aur paani?
+why 1
+Kyun?
+quit
+~~~
+
+## How the model answers
+
+1. The worker loads the authenticated farmer, conversation and resource version. The model can look up the profile, plots, forecast, risk, resources, current plan, reviewed guidance or a hypothetical optimisation. It receives the results and decides what else it needs. Calls use the worker's identity and fixed routes. The model cannot choose another farmer or supply an endpoint.
+2. A question gets up to five routing rounds with at most four reads in a round and eight unique reads in total. Once the model reads a tool result, it cannot start a write workflow in that turn. A farmer reporting an actual change goes directly to the structured proposal workflow. Confirmation and event processing stay under Python control.
+3. The worker checks plan feasibility and source metadata before showing an intervention. For conversational questions, the model writes a short answer citing numbered facts internally. The worker checks line references and numeric values. A separate call to the same model checks support, caveats, language and whether the summary adds instructions. If either generation step fails, the worker keeps the factual response. These checks cannot establish scientific accuracy.
+4. Original plan details, safety warnings, simulation labels and references stay visible. The worker rechecks incident, forecast freshness, task deadlines and saved plan versions for replies with evidence. A closed incident supersedes old guidance. The final response is saved once per event.
+
+For example, ask “Why is the tomato plot first?” and then “What if there's no power?” A preview leaves farm records and the published plan unchanged. For real services, the agricultural recommendations still come from Member 3. When that service is absent or returns unsupported material the agent withholds advice.
+
 ## Run the event worker
 
 Install dependencies and apply [the schema](agent/schema.sql) on the shared PostgreSQL instance. Set DATABASE_URL, QUEUE_URL, AWS_DEFAULT_REGION, CENTRAL_URL and CENTRAL_SIGNING_KEY. Set ADVISOR_URL and ADVISOR_SIGNING_KEY to connect Member 3. The default model requires BEDROCK_MODEL_ID. See [the integration agreement](HANDOFF.md) before enabling real writes.
@@ -63,7 +84,14 @@ $env:BEDROCK_MODEL_ID = 'your-regional-model-id'
 python -X utf8 -m agent.demo --lang hi --chat --live-model
 ~~~
 
-Use the Python executable from your virtual environment if it is not activated. For OpenAI set `MODEL_PROVIDER=openai`, `OPENAI_API_KEY` and optionally `OPENAI_MODEL` (default `gpt-6.2-sol`). The supplied AWS stack uses Bedrock. The selected provider receives the current message and up to eight preceding messages. Use synthetic accounts until data handling is approved.
+Use the Python executable from your virtual environment if it is not activated. For OpenAI configure OPENAI_API_KEY securely outside the repository. Set OPENAI_MODEL to a tool-capable model available in your account if the configured default is unavailable.
+
+~~~powershell
+$env:MODEL_PROVIDER = 'openai'
+python -X utf8 -m agent.demo --lang en --chat --live-model
+~~~
+
+The supplied AWS stack uses Bedrock. A conversational turn can consume up to seven model requests including drafting and review, before network retries. The selected provider receives the current text, up to eight preceding messages, requested observations and relevant validated plan information. Avoid putting personal information in messages. Use synthetic accounts until data handling is approved. The model's original output never authorises a resource write.
 
 ## What runs where
 
@@ -71,7 +99,7 @@ Use the Python executable from your virtual environment if it is not activated. 
 | --- | --- |
 | Queue | SQS FIFO, one item per poll, 120 s visibility with 40 s renewal, DLQ after five receives |
 | Worker | Python state machine, one process per ECS Fargate task, two tasks by default |
-| Dialogue | Bedrock Converse or OpenAI Responses chooses a typed intent and optional resource change. The worker executes fixed tools and renders grounded English, Hindi or Marathi messages. |
+| Dialogue | Bedrock Converse or OpenAI Responses selects tools and produces checked conversational summaries. The worker keeps deterministic fallbacks and preserves the v1 en, hi and mr wire codes. Hinglish uses hi. |
 | Memory | Shared PostgreSQL, suitable for RDS, with per-farmer locks, scoped transcripts, language preference, operation records and delivery outbox |
 | Scheduling | Worker requests a check 30 minutes before the earliest pending deadline when time permits. S1 manages EventBridge Scheduler and cancellation. |
 | Operations | CloudFormation, ECR image, IAM roles, Secrets Manager injection, CloudWatch logs and alarms |
@@ -88,7 +116,7 @@ python -X utf8 -m agent.examples
 
 The first command skips the PostgreSQL concurrency check unless TEST_DATABASE_URL points at an isolated test database. The second runs the whole suite with a disposable password-protected loopback cluster using PostgreSQL 18 on Windows. Set PG_BIN if installed elsewhere. Simulated errors in the test log exercise retry paths. The third regenerates synthetic JSON examples with fresh expiry times and deadlines.
 
-The local verification run passed 43 tests, including PostgreSQL concurrency and confirmation across workers. Bedrock and SQS used botocore stubs. HTTP tests used mocked transports. The AWS template previously passed cfn-lint. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
+The local verification run passed 56 tests, including PostgreSQL concurrency, confirmation across workers, model follow-ups, evidence checks, provider failures and stale recommendations. Bedrock, SQS and OpenAI tests used scripted responses or SDK stubs. HTTP tests used mocked transports. The AWS template previously passed cfn-lint. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
 
 ## Integration guides
 

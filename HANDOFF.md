@@ -4,6 +4,8 @@ Use the supplied Communication Contracts v1.0 for external APIs. The database he
 
 ## Member 1 · central system
 
+The agent's internal `route_turn`, `write_reply` and `check_reply` calls do not require new public endpoints. Responses may contain a conversational summary followed by exact plan details, with newlines. Render the content as plain text and preserve the references array. Hinglish uses the existing hi wire code. The real gateway must send structured CONFIRMATION_RESPONSE messages. Text such as “yes” or “haan” is not proof of consent. The CLI converts these words for simulations only.
+
 S1 owns continuous monitoring, dashboard data, risk detection and all event triggers. No polling of weather or independent detection runs inside this agent. Keep the seven original event names. Use FORECAST_UPDATED for material changes to temperature, onset, duration, precipitation or assessed plot priorities during an incident. Issue a new assessment_id and revision for every material change. The agent skips an unchanged current plan. Use FROST_ESCALATED for escalation and FROST_RESOLVED after deactivating the incident. Keep the original v1 incident lifecycle for the frost pilot.
 
 Optional risk or weather fields `change_codes` and `hazards` may contain EARLIER_ONSET, TEMPERATURE_DROP, COLD_WAVE, EXTENDED_FROST, RAIN and HEAVY_RAIN. Use hazard_type on the risk assessment. Send cold wave and rainfall information in the current incident context. The agent passes S1's codes, start and end times, plot risk and weather to Member 3. It does not open standalone non-frost incidents.
@@ -55,6 +57,8 @@ For a resource PATCH check the saved prompt against the authorised conversation,
 Use separate random signing keys of at least 32 bytes for each service, kept out of source control. The worker sends a short-lived HS256 Bearer JWT with issuer crop-agent-v1, audience central or advisor, iat, exp (60 s), method and exact path. Enforce the algorithm, signature, issuer, audience, timestamps and matching method/path, then check ownership and permitted operations. Central calls carry sub = farmer_id, farm_id, conversation_id, incident_id and event_id. Delivery calls carry sub and conversation_id. Advisor requests carry sub = crop-agent-v1 and farm_id. Reject these tokens on normal farmer login routes. See [tools.py](agent/tools.py).
 
 ## Member 3 · agricultural intelligence
+
+The LLM tools `search_guidance` and `optimize_resources` are read-only. They use the existing guidance and optimise endpoints. Never publish, schedule or mutate farm records in response to an advisory calculation. Include reviewed references and the requested language for each action, with an explicit rationale for its priority. In Hinglish conversations the adviser receives hi, and the conversational summary can use Roman Hindi. Fresh guidance and preview data can be recalculated on retry.
 
 The new [multi-plot request](examples/combined-request.json) and [options response](examples/combined-response.json) illustrate the additional fields. An individual proposal still works. A response may alternatively put one to twenty proposals inside `data.options`. The agent prefers more covered critical plots, then high and moderate plots, then a lower cost. Only distinct plots with pending actions count. The advisor ranks tasks within each proposal and supplies the reasons.
 

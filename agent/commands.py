@@ -12,6 +12,13 @@ INTENTS = {
     "मौसम": "weather",
     "हवामान": "weather",
     "risk": "risk",
+    "mausam": "weather",
+    "mausam kaisa hai?": "weather",
+    "aur paani?": "resources",
+    "kitna paani hai?": "resources",
+    "paani kitna hai?": "resources",
+    "ab kya karu?": "guidance",
+    "which crop first?": "explain",
     "जोखिम": "risk",
     "धोका": "risk",
     "plan": "plan",
@@ -43,6 +50,10 @@ SWITCHES = {
     "electricity outage": ("electricity_hours", 0),
     "pump has stopped working": ("pump_available", False),
     "pump is broken": ("pump_available", False),
+    "pump kharab hai": ("pump_available", False),
+    "pump bhi kharab hai": ("pump_available", False),
+    "pump theek hai": ("pump_available", True),
+    "bijli nahi hai": ("electricity_hours", 0),
     "no water": ("water_litres", 0),
     "no workers": ("workers", 0),
     "no covers": ("protective_cover_acres", 0),
@@ -52,7 +63,16 @@ SWITCHES = {
 class Commands:
     def route(self, text, history, lang):
         try:
-            return parse(" ".join(text.casefold().strip().split()))
+            text = " ".join(text.casefold().strip().split())
+            if text in ("why?", "why that one?", "kyun?", "क्यों?", "का?"):
+                prior = next((m for m in reversed(history) if m["type"] == "AGENT_MESSAGE"), {})
+                if prior.get("plan_id"):
+                    numbers = re.findall(r"^(\d+)\. ", prior.get("content", ""), re.M)
+                    if len(numbers) == 1:
+                        return Decision(intent="explain", task_number=int(numbers[0]))
+                    return Decision(intent="explain")
+                return Decision(intent="clarify")
+            return parse(text)
         except ValueError:
             return Decision(intent="clarify")
 
@@ -87,9 +107,14 @@ def parse(text):
     }
     text = re.sub(r"\b(" + "|".join(numbers) + r")\b", lambda m: numbers[m[0]], text)
     text = re.sub(r",\s+and ", ", ", text)
-    for part in re.split(r"[,;]|\s+and\s+", text):
+    for part in re.split(r"[,;]|\s+(?:and|aur)\s+", text):
         part = part.strip().removesuffix(".")
         part = re.sub(r"^(?:i have |we have |my )?(?:only )?", "", part)
+        part = re.sub(
+            r"^(?:mere paas |mere pas )?(?:sirf )?(\d+) (?:litre|liter|litres|liters|l) (?:pani|paani) hai$",
+            r"water \1 l",
+            part,
+        )
         part = re.sub(r"^(?:i cannot spend more than|i can spend up to) ", "budget ", part)
         part = re.sub(
             r"^(?:power|electricity) (?:will be |is )?available for ", "electricity ", part

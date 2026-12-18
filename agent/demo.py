@@ -275,12 +275,21 @@ def main():
     if args.live_model:
         from .worker import model
 
-        router = model()
+        try:
+            router = model()
+        except KeyError as exc:
+            p.error(f"Set {exc.args[0]} before using --live-model. See README.md.")
+        except ModuleNotFoundError as exc:
+            p.error(f"Missing {exc.name}. Run python -m pip install -r requirements.txt.")
     f = Fixture(lang=args.lang, router=router)
     if args.chat:
         f.data["risk"]["plot_assessments"][0]["risk_level"] = "MODERATE"
         f.data["farm"]["plots"][0]["growth_stage"] = "Seedling"
     print("SIMULATION | Synthetic farmer, weather, evidence and plans")
+    if args.live_model and hasattr(router, "model"):
+        print(f"Configured model: {router.model}. Only farmer text turns use the model.")
+    else:
+        print("Offline command parser. Use --live-model for free-form conversation.")
 
     def show(frame):
         if frame:
@@ -304,8 +313,8 @@ def main():
                 break
             if not t or len(t) > 2000:
                 continue
-            if prompt and t in ("yes", "no", "हाँ", "नहीं", "होय", "नाही"):
-                frame = f.chat(prompt=prompt, yes=t in ("yes", "हाँ", "होय"))
+            if prompt and t.casefold() in ("yes", "no", "haan", "nahi", "हाँ", "नहीं", "होय", "नाही"):
+                frame = f.chat(prompt=prompt, yes=t.casefold() in ("yes", "haan", "हाँ", "होय"))
                 prompt = None
             else:
                 frame = f.chat(t)

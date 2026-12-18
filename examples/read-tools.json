@@ -1,0 +1,237 @@
+{
+  "get_farmer_profile": {
+    "description": "Read preferred language and district for this farmer.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "get_farm_details": {
+    "description": "Inspect the farmer's crops, areas and growth stages.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "get_weather_forecast": {
+    "description": "Check weather, source, freshness and next forecast hours.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "get_risk_assessment": {
+    "description": "Read current risk and risk levels by plot.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "get_resources": {
+    "description": "Read actual saved workers, pump, water, power, covers and budget.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "get_current_plan": {
+    "description": "Retrieve verified tasks and reasons. Optionally focus on task_number.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        },
+        "task_number": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "search_guidance": {
+    "description": "Ask the evidence service for reviewed, feasible guidance by topic.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        },
+        "topic": {
+          "enum": [
+            "general",
+            "water",
+            "covers",
+            "equipment",
+            "timing",
+            "priority"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "optimize_resources": {
+    "description": "Preview a hypothetical strategy with temporary constraints only.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "en",
+            "hi",
+            "mr",
+            "hinglish"
+          ],
+          "type": "string"
+        },
+        "topic": {
+          "enum": [
+            "general",
+            "water",
+            "covers",
+            "equipment",
+            "timing",
+            "priority"
+          ],
+          "type": "string"
+        },
+        "workers_delta": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "type": "integer"
+        },
+        "available_minutes": {
+          "maximum": 10080,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "cheaper": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "enum": [
+            "failed",
+            "rejected",
+            "infeasible",
+            "missed"
+          ],
+          "type": "string"
+        },
+        "task_number": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "equipment_down": {
+          "enum": [
+            "sprayer",
+            "tractor",
+            "heater",
+            "generator",
+            "irrigation_line"
+          ],
+          "type": "string"
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "pump_available": {
+              "type": "boolean"
+            },
+            "water_litres": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "workers": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "budget_inr": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "electricity_hours": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "protective_cover_acres": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
