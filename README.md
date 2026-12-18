@@ -13,6 +13,11 @@ See [the combined conversation](examples/combined-turn.json) and [planner reques
 
 ## Run Member 2 with Member 3
 
+For optional Bedrock evidence assessment, Titan embeddings, S3 ingestion,
+PostgreSQL vector search and the private Fargate service, see the
+[advisor deployment and verification guide](infra/ADVISOR.md). The local
+workflow below remains independent of AWS.
+
 Start in the repository root with Python 3.11. The joint demo uses the worker in
 `agent/` and the actual advisor code in `agentic-intelligence/intelligence/`.
 The farm, weather, evidence, costs and central writes are simulated. The two services

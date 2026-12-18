@@ -239,6 +239,27 @@
     "action": {
       "$ref": "#/$defs/Translations"
     },
+    "evidence_sha256": {
+      "default": [],
+      "items": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Evidence Sha256",
+      "type": "array"
+    },
+    "evidence_reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Translations"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "aliases": {
       "default": [],
       "items": {

@@ -180,6 +180,11 @@ class Rule(Closed):
     min_c: Temperature
     max_c: Temperature
     action: Translations
+    # Optional in local mode. Cloud retrieval only admits reviewer-pinned excerpts.
+    evidence_sha256: list[Annotated[str, Field(pattern="^[0-9a-f]{64}$")]] = Field(
+        default=[], max_length=8
+    )
+    evidence_reason: Translations | None = None
     aliases: list[Text] = []
     equipment: list[Equipment]
     workers: Annotated[Count, Field(gt=0)]
@@ -193,6 +198,8 @@ class Rule(Closed):
 
     @model_validator(mode="after")
     def coherent(self):
+        if self.evidence_reason and any(len(t) > 160 for t in self.evidence_reason.model_dump().values()):
+            raise ValueError("reviewed rationale exceeds 160 characters")
         if not self.published <= self.reviewed_on <= self.valid_until or self.min_c > self.max_c:
             raise ValueError("invalid validity or temperature range")
         if not set(self.required_signals) <= set(self.allowed_signals):

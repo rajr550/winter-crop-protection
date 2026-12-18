@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!intelligence/
+!intelligence/**/*.py
+!intelligence/requirements.txt
+!intelligence/knowledge_base/rules.json
+!shared/
+!shared/schemas/
+!shared/schemas/proposal.schema.json
+shared/mock_data/
+**/__pycache__/
+**/.env*
+**/*.key
+**/*.pem
+**/*.txt
+!intelligence/requirements.txt

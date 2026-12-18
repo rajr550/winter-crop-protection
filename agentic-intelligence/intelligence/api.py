@@ -3,6 +3,7 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 import hashlib
 import json
+import logging
 import os
 from threading import Lock
 from uuid import UUID, uuid4
@@ -17,6 +18,7 @@ from starlette.routing import Route
 from .ingestion.catalogue import load
 from .optimization.planner import plan
 from .optimization.solver import SearchLimit
+from .retrieval.grounding import EvidenceUnavailable, configured_retriever
 from .validation.models import Snapshot
 
 ROUTES = {"/internal/v1/guidance": "guidance", "/internal/v1/optimize": "plan"}
@@ -51,6 +53,7 @@ def create_app(key=None, *, simulation=False):
     if len(key.encode()) < 32:
         raise RuntimeError("Set ADVISOR_SIGNING_KEY to a dedicated random key of at least 32 bytes")
     rules = load(simulation)
+    retriever = None if simulation else configured_retriever(os.environ)
     # Only store request fingerprints, never farm records. Recheck the clock on retry.
     seen = OrderedDict()
     lock = Lock()
@@ -89,7 +92,12 @@ def create_app(key=None, *, simulation=False):
             if len(seen) > 4096:
                 seen.popitem(last=False)
         try:
-            data = await run_in_threadpool(plan, s, rules, datetime.now(timezone.utc), simulation)
+            data = await run_in_threadpool(
+                plan, s, rules, datetime.now(timezone.utc), simulation, retriever=retriever
+            )
+        except EvidenceUnavailable:
+            logging.getLogger("uvicorn.error").warning("advisor_evidence_unavailable")
+            return error(503, "EVIDENCE_UNAVAILABLE")
         except SearchLimit:
             return error(503, "PLANNER_CAPACITY_EXCEEDED")
         return JSONResponse(dict(success=True, data=data, error=None))
@@ -97,7 +105,12 @@ def create_app(key=None, *, simulation=False):
     async def fallback(request, exc):
         return error(getattr(exc, "status_code", 500), "REQUEST_FAILED")
 
-    app = Starlette(routes=[Route(path, respond, methods=["POST"]) for path in ROUTES],
+    async def health(request):
+        return JSONResponse({"status": "ok"})
+
+    routes = [Route(path, respond, methods=["POST"]) for path in ROUTES]
+    routes.append(Route("/healthz", health, methods=["GET"]))
+    app = Starlette(routes=routes,
                     exception_handlers={404: fallback, 405: fallback, 500: fallback})
     app.router.redirect_slashes = False
     return app
