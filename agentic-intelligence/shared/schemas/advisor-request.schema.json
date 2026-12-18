@@ -1,0 +1,763 @@
+{
+  "$defs": {
+    "Assessment": {
+      "properties": {
+        "plot_id": {
+          "title": "Plot Id",
+          "type": "string"
+        },
+        "risk_level": {
+          "enum": [
+            "UNKNOWN",
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "CRITICAL"
+          ],
+          "title": "Risk Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plot_id",
+        "risk_level"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "Block": {
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "plot_id": {
+          "title": "Plot Id",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Action",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "failed",
+            "rejected",
+            "infeasible",
+            "missed"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "plot_id",
+        "action",
+        "reason"
+      ],
+      "title": "Block",
+      "type": "object"
+    },
+    "Conditions": {
+      "properties": {
+        "temperature_c": {
+          "anyOf": [
+            {
+              "maximum": 80,
+              "minimum": -100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temperature C"
+        }
+      },
+      "title": "Conditions",
+      "type": "object"
+    },
+    "Hour": {
+      "properties": {
+        "temperature_c": {
+          "anyOf": [
+            {
+              "maximum": 80,
+              "minimum": -100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temperature C"
+        },
+        "time": {
+          "format": "date-time",
+          "title": "Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time"
+      ],
+      "title": "Hour",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "finish_by": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finish By"
+        },
+        "cost_below_inr": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Below Inr"
+        },
+        "exclude_equipment": {
+          "default": [],
+          "items": {
+            "enum": [
+              "tractor",
+              "sprayer",
+              "heater",
+              "generator",
+              "irrigation_line",
+              "pump"
+            ],
+            "type": "string"
+          },
+          "title": "Exclude Equipment",
+          "type": "array"
+        },
+        "excluded_tasks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Block"
+          },
+          "title": "Excluded Tasks",
+          "type": "array"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "properties": {
+        "district": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "District"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "State"
+        }
+      },
+      "title": "Location",
+      "type": "object"
+    },
+    "OldTask": {
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "plot_id": {
+          "title": "Plot Id",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Action",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PENDING",
+            "COMPLETED",
+            "INFEASIBLE",
+            "FAILED",
+            "MISSED",
+            "REJECTED",
+            "EXPIRED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadline"
+        }
+      },
+      "required": [
+        "task_id",
+        "plot_id",
+        "action",
+        "status"
+      ],
+      "title": "OldTask",
+      "type": "object"
+    },
+    "Plot": {
+      "additionalProperties": false,
+      "properties": {
+        "plot_id": {
+          "title": "Plot Id",
+          "type": "string"
+        },
+        "crop": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crop"
+        },
+        "growth_stage": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Growth Stage"
+        },
+        "area_acres": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area Acres"
+        },
+        "variety": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Variety"
+        },
+        "soil_type": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Soil Type"
+        },
+        "sowing_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sowing Date"
+        }
+      },
+      "required": [
+        "plot_id"
+      ],
+      "title": "Plot",
+      "type": "object"
+    },
+    "Resources": {
+      "additionalProperties": false,
+      "properties": {
+        "workers": {
+          "anyOf": [
+            {
+              "maximum": 1000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workers"
+        },
+        "pump_available": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pump Available"
+        },
+        "budget_inr": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budget Inr"
+        },
+        "water_litres": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Water Litres"
+        },
+        "electricity_hours": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Electricity Hours"
+        },
+        "protective_cover_acres": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protective Cover Acres"
+        }
+      },
+      "title": "Resources",
+      "type": "object"
+    },
+    "Risk": {
+      "properties": {
+        "farm_id": {
+          "title": "Farm Id",
+          "type": "string"
+        },
+        "hazards": {
+          "default": [],
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Hazards",
+          "type": "array"
+        },
+        "change_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Change Codes",
+          "type": "array"
+        },
+        "assessment_id": {
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "UNKNOWN",
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "CRITICAL"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "hazard_type": {
+          "default": "FROST",
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Hazard Type",
+          "type": "string"
+        },
+        "expected_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Start"
+        },
+        "expected_end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected End"
+        },
+        "plot_assessments": {
+          "items": {
+            "$ref": "#/$defs/Assessment"
+          },
+          "title": "Plot Assessments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "farm_id",
+        "assessment_id",
+        "severity",
+        "plot_assessments"
+      ],
+      "title": "Risk",
+      "type": "object"
+    },
+    "Stock": {
+      "properties": {
+        "farm_id": {
+          "title": "Farm Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "resources": {
+          "$ref": "#/$defs/Resources"
+        },
+        "additional_constraints": {
+          "default": [],
+          "items": {},
+          "title": "Additional Constraints",
+          "type": "array"
+        }
+      },
+      "required": [
+        "farm_id",
+        "version",
+        "resources"
+      ],
+      "title": "Stock",
+      "type": "object"
+    },
+    "Weather": {
+      "properties": {
+        "farm_id": {
+          "title": "Farm Id",
+          "type": "string"
+        },
+        "hazards": {
+          "default": [],
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Hazards",
+          "type": "array"
+        },
+        "change_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Change Codes",
+          "type": "array"
+        },
+        "stale": {
+          "default": true,
+          "title": "Stale",
+          "type": "boolean"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "current": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Conditions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hourly_forecast": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Hour"
+          },
+          "maxItems": 336,
+          "title": "Hourly Forecast",
+          "type": "array"
+        }
+      },
+      "required": [
+        "farm_id"
+      ],
+      "title": "Weather",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "enum": [
+        "guidance",
+        "plan"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "hi",
+        "mr"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "preview": {
+      "default": false,
+      "title": "Preview",
+      "type": "boolean"
+    },
+    "topic": {
+      "default": "general",
+      "enum": [
+        "general",
+        "water",
+        "covers",
+        "equipment",
+        "priority",
+        "timing"
+      ],
+      "title": "Topic",
+      "type": "string"
+    },
+    "constraints": {
+      "$ref": "#/$defs/Limits"
+    },
+    "expired_task_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Expired Task Ids",
+      "type": "array"
+    },
+    "change_codes": {
+      "default": [],
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Change Codes",
+      "type": "array"
+    },
+    "plots": {
+      "items": {
+        "$ref": "#/$defs/Plot"
+      },
+      "maxItems": 100,
+      "title": "Plots",
+      "type": "array"
+    },
+    "location": {
+      "$ref": "#/$defs/Location"
+    },
+    "resources": {
+      "$ref": "#/$defs/Stock"
+    },
+    "risk": {
+      "$ref": "#/$defs/Risk"
+    },
+    "weather": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Weather"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previous_tasks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OldTask"
+      },
+      "title": "Previous Tasks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode",
+    "language",
+    "plots",
+    "location",
+    "resources",
+    "risk",
+    "weather"
+  ],
+  "title": "Snapshot",
+  "type": "object"
+}

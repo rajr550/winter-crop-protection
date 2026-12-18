@@ -6,3 +6,9 @@ __pycache__/
 *.log
 .pg-test/
 *.zip
+!agentic-intelligence/intelligence/.env.example
+*.py[cod]
+.advisor-tls-*/
+*.key
+*.pem
+.pytest_cache/
