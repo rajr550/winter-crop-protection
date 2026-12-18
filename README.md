@@ -37,6 +37,23 @@ quit
 
 The worker asks for approval before updating either value. Each session starts fresh. The offline check has no live switch. The separate worker and Bedrock demo require an explicit `--allow-aws` flag for live AWS access.
 
+## One-time live SQS trial
+
+The [trial](agent/aws_trial.py) creates two randomly named, encrypted FIFO queues in Mumbai (ap-south-1). It sends three synthetic events, runs the local worker, checks the replies and deletes both queues. Existing queues and the production worker configuration are left alone. AWS usage may incur costs.
+
+The live run on 18 December 2026 produced three replies. A simulated frost incident created plan 1. The farmer reported 1,000 L and a broken pump. After approval, the worker saved both values and produced plan 2. The check verified removal of both queues. The test used a local farm, SQLite, command parser, planner and gateway. It did not call Bedrock or send a phone notification.
+
+For a future trial, use an authorised non-root identity. The one-time IAM user and key were removed. The trial never creates IAM credentials. Use a dedicated AWS CLI login profile named `crop-trial` with `requirements-trial.txt` installed, or use one of the alternate sources below.
+
+~~~powershell
+python -X utf8 -m agent.aws_trial --allow-aws
+~~~
+
+- With `--source env`, provide CROP_AWS_ACCOUNT_ID, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN for temporary credentials through the process environment.
+- With `--source local`, the same fields are read from `%LOCALAPPDATA%\WinterCrop\private\trial.env` on Windows. This optional plaintext file uses one KEY=value per line. Keep it outside the repository and cloud sync. Prefer short-lived credentials. Never use root keys.
+- Restrict SQS access to the test queues. The required actions are GetQueueUrl, CreateQueue, GetQueueAttributes, SendMessage, ReceiveMessage, ChangeMessageVisibility, DeleteMessage and DeleteQueue. Names use `crop-trial-<random hex>-events.fifo` and `crop-trial-<same hex>-review.fifo`.
+- Wait for the verified removal message. If the process is forcibly terminated, check the exact printed queue names in Mumbai. The ten-minute retention setting expires messages only. Queues require explicit deletion.
+
 ## Run the demo
 
 Use Python 3.10–3.12 in the project root. On the original development machine the offline demo can run immediately with `python -X utf8 -m agent.demo --lang hi`. For a fresh checkout on Windows run the following in PowerShell.

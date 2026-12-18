@@ -64,11 +64,15 @@ class QueueBinding:
 
 
 def connect_queue(session, url, account):
+    return _connect_queue(session, url, account, QUEUE_NAME)
+
+
+def _connect_queue(session, url, account, queue_name):
     sqs = client(session, "sqs")
     region = session.region_name
     partition = session.get_partition_for_region(region)
-    expected_arn = f"arn:{partition}:sqs:{region}:{account}:{QUEUE_NAME}"
-    expected_url = f"{sqs.meta.endpoint_url}/{account}/{QUEUE_NAME}"
+    expected_arn = f"arn:{partition}:sqs:{region}:{account}:{queue_name}"
+    expected_url = f"{sqs.meta.endpoint_url}/{account}/{queue_name}"
     if url != expected_url:
         raise ValueError("Queue URL must match the regional SQS endpoint, account and v1 FIFO name")
     attrs = sqs.get_queue_attributes(
