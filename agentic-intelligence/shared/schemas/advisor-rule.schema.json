@@ -1,0 +1,355 @@
+{
+  "$defs": {
+    "Translations": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "En",
+          "type": "string"
+        },
+        "hi": {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Hi",
+          "type": "string"
+        },
+        "mr": {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Mr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "hi",
+        "mr"
+      ],
+      "title": "Translations",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Single self-contained pre-onset operation with all prerequisites declared.",
+  "properties": {
+    "code": {
+      "pattern": "^[a-z0-9_-]{1,48}$",
+      "title": "Code",
+      "type": "string"
+    },
+    "state": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "State",
+      "type": "string"
+    },
+    "district": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "District",
+      "type": "string"
+    },
+    "crop": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Crop",
+      "type": "string"
+    },
+    "stage": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Stage",
+      "type": "string"
+    },
+    "variety": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Variety"
+    },
+    "soil_type": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Soil Type"
+    },
+    "min_age_days": {
+      "anyOf": [
+        {
+          "maximum": 1000000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Min Age Days"
+    },
+    "max_age_days": {
+      "anyOf": [
+        {
+          "maximum": 1000000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Age Days"
+    },
+    "source": {
+      "maxLength": 300,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Source",
+      "type": "string"
+    },
+    "section": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Section",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Title",
+      "type": "string"
+    },
+    "published": {
+      "format": "date",
+      "title": "Published",
+      "type": "string"
+    },
+    "valid_until": {
+      "format": "date",
+      "title": "Valid Until",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "simulation",
+        "pending",
+        "rejected"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "reviewer": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "reviewed_on": {
+      "format": "date",
+      "title": "Reviewed On",
+      "type": "string"
+    },
+    "basis": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Basis",
+      "type": "string"
+    },
+    "topics": {
+      "items": {
+        "enum": [
+          "general",
+          "water",
+          "covers",
+          "equipment",
+          "priority",
+          "timing"
+        ],
+        "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+    },
+    "allowed_signals": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Allowed Signals",
+      "type": "array"
+    },
+    "required_signals": {
+      "default": [],
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Required Signals",
+      "type": "array"
+    },
+    "min_c": {
+      "maximum": 80,
+      "minimum": -100,
+      "title": "Min C",
+      "type": "number"
+    },
+    "max_c": {
+      "maximum": 80,
+      "minimum": -100,
+      "title": "Max C",
+      "type": "number"
+    },
+    "action": {
+      "$ref": "#/$defs/Translations"
+    },
+    "aliases": {
+      "default": [],
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+    },
+    "equipment": {
+      "items": {
+        "enum": [
+          "tractor",
+          "sprayer",
+          "heater",
+          "generator",
+          "irrigation_line",
+          "pump"
+        ],
+        "type": "string"
+      },
+      "title": "Equipment",
+      "type": "array"
+    },
+    "workers": {
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Workers",
+      "type": "integer"
+    },
+    "setup_travel_min": {
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Setup Travel Min",
+      "type": "integer"
+    },
+    "minutes_per_acre": {
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Minutes Per Acre",
+      "type": "number"
+    },
+    "litres_per_acre": {
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Litres Per Acre",
+      "type": "number"
+    },
+    "electricity_hours_per_acre": {
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Electricity Hours Per Acre",
+      "type": "number"
+    },
+    "covers_per_acre": {
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Covers Per Acre",
+      "type": "number"
+    },
+    "inr_per_acre": {
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Inr Per Acre",
+      "type": "number"
+    },
+    "prerequisites": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Prerequisites",
+      "type": "array"
+    }
+  },
+  "required": [
+    "code",
+    "state",
+    "district",
+    "crop",
+    "stage",
+    "source",
+    "section",
+    "title",
+    "published",
+    "valid_until",
+    "decision",
+    "reviewer",
+    "reviewed_on",
+    "basis",
+    "topics",
+    "allowed_signals",
+    "min_c",
+    "max_c",
+    "action",
+    "equipment",
+    "workers",
+    "setup_travel_min",
+    "minutes_per_acre",
+    "litres_per_acre",
+    "electricity_hours_per_acre",
+    "covers_per_acre",
+    "inr_per_acre",
+    "prerequisites"
+  ],
+  "title": "Rule",
+  "type": "object"
+}
