@@ -1,0 +1,85 @@
+{
+  "mode": "plan",
+  "topic": "general",
+  "language": "hi",
+  "plots": [
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000104",
+      "area_acres": 3,
+      "crop": "Tomato",
+      "variety": null,
+      "growth_stage": "Fruiting",
+      "sowing_date": null,
+      "soil_type": null
+    }
+  ],
+  "location": {
+    "state": "Rajasthan",
+    "district": "Jaipur"
+  },
+  "resources": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "version": 6,
+    "resources": {
+      "pump_available": false,
+      "water_litres": 8000,
+      "workers": 3,
+      "budget_inr": 4000,
+      "electricity_hours": 4,
+      "protective_cover_acres": 2
+    }
+  },
+  "weather": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "current": {
+      "temperature_c": 8.5
+    },
+    "stale": false,
+    "source": "SIMULATION",
+    "updated_at": "2026-12-18T05:29:45.240469+00:00"
+  },
+  "risk": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "assessment_id": "00000000-0000-4000-8000-000000000105",
+    "severity": "HIGH",
+    "hazard_type": "FROST",
+    "expected_start": "2026-12-18T08:29:45.240469+00:00",
+    "expected_end": "2026-12-18T12:29:45.240469+00:00",
+    "plot_assessments": [
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000103",
+        "risk_level": "LOW"
+      },
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000104",
+        "risk_level": "HIGH"
+      }
+    ]
+  },
+  "previous_tasks": [
+    {
+      "task_id": "83963d21-dc62-5cf7-833a-5a50b2bd9972",
+      "plot_id": "00000000-0000-4000-8000-000000000104",
+      "priority": 1,
+      "action": "पंप की स्थिति जाँचें",
+      "status": "PENDING",
+      "deadline": "2026-12-18T07:29:45.240469Z",
+      "required_resources": {
+        "pump_available": true
+      },
+      "reason": "Simulation",
+      "references": [
+        {
+          "source": "SIMULATION ONLY",
+          "district": "Jaipur",
+          "state": "Rajasthan",
+          "crop": "Tomato",
+          "stage": "Fruiting",
+          "published": "2026-12-18",
+          "action": "पंप की स्थिति जाँचें",
+          "reviewed": true
+        }
+      ]
+    }
+  ]
+}

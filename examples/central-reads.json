@@ -1,0 +1,80 @@
+{
+  "profile": {
+    "farmer_id": "00000000-0000-4000-8000-000000000101",
+    "farm_ids": [
+      "00000000-0000-4000-8000-000000000102"
+    ],
+    "preferred_language": "hi",
+    "location": {
+      "district": "Jaipur",
+      "state": "Rajasthan"
+    }
+  },
+  "farm": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "farmer_id": "00000000-0000-4000-8000-000000000101",
+    "total_area_acres": 7,
+    "plots": [
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000103",
+        "area_acres": 4,
+        "crop": "Wheat",
+        "growth_stage": "Vegetative"
+      },
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000104",
+        "area_acres": 3,
+        "crop": "Tomato",
+        "growth_stage": "Fruiting"
+      }
+    ]
+  },
+  "incident": {
+    "incident_id": "00000000-0000-4000-8000-000000000106",
+    "conversation_id": "00000000-0000-4000-8000-000000000107",
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "assessment_id": "00000000-0000-4000-8000-000000000105",
+    "revision": 1,
+    "status": "ACTIVE"
+  },
+  "risk": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "assessment_id": "00000000-0000-4000-8000-000000000105",
+    "severity": "HIGH",
+    "hazard_type": "FROST",
+    "expected_start": "2026-12-18T08:29:45.240469+00:00",
+    "expected_end": "2026-12-18T12:29:45.240469+00:00",
+    "plot_assessments": [
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000103",
+        "risk_level": "LOW"
+      },
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000104",
+        "risk_level": "HIGH"
+      }
+    ]
+  },
+  "weather": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "current": {
+      "temperature_c": 8.5
+    },
+    "stale": false,
+    "source": "SIMULATION",
+    "updated_at": "2026-12-18T05:29:45.240469+00:00"
+  },
+  "resources": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "version": 5,
+    "resources": {
+      "pump_available": true,
+      "water_litres": 8000,
+      "workers": 3,
+      "budget_inr": 4000,
+      "electricity_hours": 4,
+      "protective_cover_acres": 2
+    }
+  },
+  "plan": null
+}

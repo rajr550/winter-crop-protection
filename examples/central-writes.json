@@ -1,0 +1,148 @@
+{
+  "previous_plan": {
+    "tasks": [
+      {
+        "task_id": "83963d21-dc62-5cf7-833a-5a50b2bd9972",
+        "plot_id": "00000000-0000-4000-8000-000000000104",
+        "priority": 1,
+        "action": "पंप की स्थिति जाँचें",
+        "status": "PENDING",
+        "deadline": "2026-12-18T07:29:45.240469Z",
+        "required_resources": {
+          "pump_available": true
+        },
+        "reason": "Simulation",
+        "references": [
+          {
+            "source": "SIMULATION ONLY",
+            "district": "Jaipur",
+            "state": "Rajasthan",
+            "crop": "Tomato",
+            "stage": "Fruiting",
+            "published": "2026-12-18",
+            "action": "पंप की स्थिति जाँचें",
+            "reviewed": true
+          }
+        ]
+      }
+    ],
+    "estimated_cost_inr": 0.0,
+    "remaining_risks": [
+      "SIMULATION ONLY"
+    ],
+    "plan_id": "8390f1e2-b8c5-5fd4-83b3-f5c939bbba7d",
+    "incident_id": "00000000-0000-4000-8000-000000000106",
+    "status": "ACTIVE",
+    "assessment_id": "00000000-0000-4000-8000-000000000105",
+    "resource_version": 5,
+    "version": 3
+  },
+  "writes": [
+    {
+      "operation_id": "58e92271-0915-536a-be36-e6bb5d75894e",
+      "body": {
+        "pump_available": false,
+        "resource_version": 5,
+        "confirmation_id": "b432e967-2c0c-57a4-9558-895d842b8a5b",
+        "source": "farmer_confirmed"
+      },
+      "result": {
+        "farm_id": "00000000-0000-4000-8000-000000000102",
+        "version": 6,
+        "resources": {
+          "pump_available": false,
+          "water_litres": 8000,
+          "workers": 3,
+          "budget_inr": 4000,
+          "electricity_hours": 4,
+          "protective_cover_acres": 2
+        }
+      }
+    },
+    {
+      "operation_id": "2ef5c4a6-252d-50f3-92c6-536baf5b7796",
+      "body": {
+        "tasks": [
+          {
+            "task_id": "1e193ae4-dc50-516e-bc3b-f1e748a37b3f",
+            "plot_id": "00000000-0000-4000-8000-000000000104",
+            "priority": 1,
+            "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+            "status": "PENDING",
+            "deadline": "2026-12-18T07:29:45.240469Z",
+            "required_resources": {},
+            "reason": "Simulation",
+            "references": [
+              {
+                "source": "SIMULATION ONLY",
+                "district": "Jaipur",
+                "state": "Rajasthan",
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "published": "2026-12-18",
+                "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+                "reviewed": true
+              }
+            ]
+          }
+        ],
+        "estimated_cost_inr": 0.0,
+        "remaining_risks": [
+          "SIMULATION ONLY"
+        ],
+        "plan_id": "8390f1e2-b8c5-5fd4-83b3-f5c939bbba7d",
+        "incident_id": "00000000-0000-4000-8000-000000000106",
+        "expected_version": 3,
+        "status": "ACTIVE",
+        "assessment_id": "00000000-0000-4000-8000-000000000105",
+        "resource_version": 6
+      },
+      "result": {
+        "tasks": [
+          {
+            "task_id": "1e193ae4-dc50-516e-bc3b-f1e748a37b3f",
+            "plot_id": "00000000-0000-4000-8000-000000000104",
+            "priority": 1,
+            "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+            "status": "PENDING",
+            "deadline": "2026-12-18T07:29:45.240469Z",
+            "required_resources": {},
+            "reason": "Simulation",
+            "references": [
+              {
+                "source": "SIMULATION ONLY",
+                "district": "Jaipur",
+                "state": "Rajasthan",
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "published": "2026-12-18",
+                "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+                "reviewed": true
+              }
+            ]
+          }
+        ],
+        "estimated_cost_inr": 0.0,
+        "remaining_risks": [
+          "SIMULATION ONLY"
+        ],
+        "plan_id": "8390f1e2-b8c5-5fd4-83b3-f5c939bbba7d",
+        "incident_id": "00000000-0000-4000-8000-000000000106",
+        "status": "ACTIVE",
+        "assessment_id": "00000000-0000-4000-8000-000000000105",
+        "resource_version": 6,
+        "version": 4
+      }
+    },
+    {
+      "operation_id": "9d270d54-0e12-5775-aa62-ece0420a372a",
+      "body": {
+        "due_at": "2026-12-18T06:59:45.240469+00:00",
+        "reason": "CHECK_PENDING_TASKS"
+      },
+      "result": {
+        "followup_id": "280bf4bd-9aa8-5bb4-b5c8-ea7628f98839"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.localdeps/
+.venv/
+__pycache__/
+.env*
+*.db*
+*.log
+.pg-test/
+*.zip

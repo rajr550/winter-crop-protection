@@ -1,0 +1,34 @@
+{
+  "success": true,
+  "data": {
+    "tasks": [
+      {
+        "task_id": "1e193ae4-dc50-516e-bc3b-f1e748a37b3f",
+        "plot_id": "00000000-0000-4000-8000-000000000104",
+        "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें",
+        "status": "PENDING",
+        "priority": 1,
+        "deadline": "2026-12-18T07:29:45.240469+00:00",
+        "reason": "Simulation",
+        "references": [
+          {
+            "source": "SIMULATION ONLY",
+            "district": "Jaipur",
+            "state": "Rajasthan",
+            "crop": "Tomato",
+            "stage": "Fruiting",
+            "published": "2026-12-18",
+            "reviewed": true,
+            "action": "पंप के बिना स्थानीय सलाह की समीक्षा करें"
+          }
+        ],
+        "required_resources": {}
+      }
+    ],
+    "estimated_cost_inr": 0,
+    "remaining_risks": [
+      "SIMULATION ONLY"
+    ]
+  },
+  "error": null
+}
