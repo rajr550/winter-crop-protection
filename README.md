@@ -1,4 +1,8 @@
-# Winter Crop Protection · Member 2
+# Winter Crop Protection
+
+Start with the [central backend](central%20system/README.md), [worker and advisor demo](#run-member-2-with-member-3) or [agricultural advisor](README-Member-3.md). The [three-service integration checklist](central%20system/INTEGRATION.md) tracks outstanding work on authentication, shared conversation storage and plan validation.
+
+## Member 2 · conversation worker
 
 The Python worker consumes protocol 1.0 events, selects tools for farmer messages, validates plans, requests approval for resource changes, requests follow-ups and persists chat replies. Member 1 owns continuous monitoring, dashboard information, detecting changes, triggering events, scheduling and delivery to devices. Member 3 owns knowledge retrieval and agricultural optimisation. Member 2 only acts when S1 sends a turn or an event.
 
@@ -67,7 +71,40 @@ python -X utf8 -m agent.aws_trial --allow-aws
 - Restrict SQS access to the test queues. The required actions are GetQueueUrl, CreateQueue, GetQueueAttributes, SendMessage, ReceiveMessage, ChangeMessageVisibility, DeleteMessage and DeleteQueue. Names use `crop-trial-<random hex>-events.fifo` and `crop-trial-<same hex>-review.fifo`.
 - Wait for the verified removal message. If the process is forcibly terminated, check the exact printed queue names in Mumbai. The ten-minute retention setting expires messages only. Queues require explicit deletion.
 
-## Run the demo
+## Run Member 2 with Member 3
+
+For optional Bedrock evidence assessment, Titan embeddings, S3 ingestion,
+PostgreSQL vector search and the private Fargate service, see the
+[advisor deployment and verification guide](infra/ADVISOR.md). The local
+workflow below remains independent of AWS.
+
+Start in the repository root with Python 3.11 or 3.12. The joint demo uses the worker in
+`agent/` and the actual advisor code in `agentic-intelligence/intelligence/`.
+The farm, weather, evidence, costs and central writes are simulated. The two services
+communicate using signed POSTs over certificate-verified loopback HTTPS. The
+temporary certificate and signing key are isolated to this run. No AWS account is needed.
+
+~~~powershell
+python -m venv .venv
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python -m pip install -r requirements-integration.txt -r requirements-dev.txt
+& $python -X utf8 -m agent.demo --member3 --lang en
+& $python -X utf8 -m agent.demo --member3 --chat --frames
+& $python -X utf8 -m unittest -v
+~~~
+
+Try `guidance water`, `what if pump failed`, `pump failed`, `yes`, `plan` and
+`why 1`. Guidance and previews leave farm data unchanged. Only the confirmed
+change updates the simulated resource version and triggers a replacement plan.
+The automatic demo also checks duplicate delivery. Choose `--lang hi` or
+`--lang mr` for Hindi or Marathi output.
+
+**Field use is pending review.** The operational catalogue contains zero approved
+actions. The operational advisor returns null until reviewed rules are supplied.
+See [Member 3 setup and evidence limits](README-Member-3.md) and the
+[internal contract](agentic-intelligence/shared/contracts/advisor-v1.md).
+
+## Run the worker with its original planner fixture
 
 Use Python 3.10–3.12 in the project root. On the original development machine the offline demo can run immediately with `python -X utf8 -m agent.demo --lang hi`. For a fresh checkout on Windows run the following in PowerShell.
 
@@ -155,7 +192,7 @@ The supplied AWS stack uses Bedrock. A conversational turn can consume up to sev
 | Component | Implementation |
 | --- | --- |
 | Queue | SQS FIFO, one item per poll, 120 s visibility with 40 s renewal, DLQ after five receives |
-| Worker | Python state machine, one process per ECS Fargate task, two tasks by default |
+| Worker | Python state machine, one process per ECS Fargate task, zero tasks by default |
 | Dialogue | Bedrock Converse or OpenAI Responses selects tools and produces checked conversational summaries. The worker keeps deterministic fallbacks and preserves the v1 en, hi and mr wire codes. Hinglish uses hi. |
 | Memory | Shared PostgreSQL, suitable for RDS, with per-farmer locks, scoped transcripts, language preference, operation records and delivery outbox |
 | Scheduling | Worker requests a check 30 minutes before the earliest pending deadline when time permits. S1 manages EventBridge Scheduler and cancellation. |
@@ -165,6 +202,8 @@ The worker cannot issue arbitrary SQL or URLs from model output. It withholds pl
 
 ## Verify
 
+Use the root environment with `requirements-dev.txt` and `requirements-integration.txt` installed for combined test discovery. The central backend uses its own [environment and tests](central%20system/README.md).
+
 ~~~powershell
 python -X utf8 -m unittest -v
 python -X utf8 tests/run_postgres.py
@@ -173,7 +212,7 @@ python -X utf8 -m agent.examples
 
 The first command skips the PostgreSQL concurrency check unless TEST_DATABASE_URL points at an isolated test database. The second runs the whole suite with a disposable password-protected loopback cluster using PostgreSQL 18 on Windows. Set PG_BIN if installed elsewhere. Simulated errors in the test log exercise retry paths. The third regenerates synthetic JSON examples with fresh expiry times and deadlines.
 
-Install requirements-dev.txt for the AWS emulation and template tests. The suite also checks PostgreSQL concurrency, confirmation across workers, model follow-ups, evidence checks, provider failures and stale recommendations. Provider responses are scripted or emulated. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
+The joint tests exercise both advisor routes over local HTTPS with simulated central data. The [central contract test](tests/test_central_contract.py) checks the worker's outbound JSON against Member 1's OpenAPI schemas. The AWS tests use emulation and SDK stubs. The three services still need a joint live run.
 
 ## Integration guides
 

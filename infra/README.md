@@ -4,6 +4,9 @@
 
 The stack creates an ECS cluster, worker task definition and service, worker security group, IAM roles, logs and a backlog alarm. It uses existing private networking, ECR, a Secrets Manager secret and Member 1's PostgreSQL database. The worker has no permission to send SQS messages.
 
+See the [advisor deployment guide](ADVISOR.md) for the separate Member 3 service,
+its private HTTPS origin and the worker's AdvisorUrl setting.
+
 ## Prepare
 
 - Choose QUEUE_OWNERSHIP before first deployment. With `create`, the stack owns crop-agent-v1.fifo, its FIFO dead-letter queue, TLS policy and dead-letter alarm. With `existing`, Member 1 manages all four in the same account and region. Changing from create to existing on an active stack can delete the managed queues. Plan a migration first.

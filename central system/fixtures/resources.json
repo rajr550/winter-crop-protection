@@ -1,0 +1,13 @@
+{
+  "farm_id": "00000000-0000-4000-8000-000000000102",
+  "version": 5,
+  "resources": {
+    "water_litres": 8000,
+    "workers": 3,
+    "budget_inr": 4000,
+    "electricity_hours": 4,
+    "pump_available": true,
+    "protective_cover_acres": 2
+  },
+  "additional_constraints": []
+}

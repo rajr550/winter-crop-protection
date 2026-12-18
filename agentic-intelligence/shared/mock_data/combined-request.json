@@ -1,0 +1,86 @@
+{
+  "mode": "plan",
+  "preview": false,
+  "constraints": {
+    "exclude_equipment": [
+      "tractor"
+    ],
+    "finish_by": "2026-12-18T12:25:53.712062+00:00"
+  },
+  "expired_task_ids": [],
+  "change_codes": [
+    "FROST",
+    "EARLIER_ONSET",
+    "TEMPERATURE_DROP"
+  ],
+  "topic": "general",
+  "language": "en",
+  "plots": [
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000103",
+      "area_acres": 4,
+      "crop": "Wheat",
+      "variety": null,
+      "growth_stage": "Seedling",
+      "sowing_date": null,
+      "soil_type": null
+    },
+    {
+      "plot_id": "00000000-0000-4000-8000-000000000104",
+      "area_acres": 3,
+      "crop": "Tomato",
+      "variety": null,
+      "growth_stage": "Fruiting",
+      "sowing_date": null,
+      "soil_type": null
+    }
+  ],
+  "location": {
+    "state": "Rajasthan",
+    "district": "Jaipur"
+  },
+  "resources": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "version": 6,
+    "resources": {
+      "pump_available": true,
+      "water_litres": 2000.0,
+      "workers": 2,
+      "budget_inr": 500.0,
+      "electricity_hours": 2.0,
+      "protective_cover_acres": 2
+    }
+  },
+  "weather": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "current": {
+      "temperature_c": 8.5
+    },
+    "stale": false,
+    "source": "SIMULATION",
+    "updated_at": "2026-12-18T11:40:53.712062+00:00"
+  },
+  "risk": {
+    "farm_id": "00000000-0000-4000-8000-000000000102",
+    "assessment_id": "00000000-0000-4000-8000-000000000105",
+    "severity": "HIGH",
+    "hazard_type": "FROST",
+    "expected_start": "2026-12-18T14:40:53.712062+00:00",
+    "expected_end": "2026-12-18T18:40:53.712062+00:00",
+    "plot_assessments": [
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000103",
+        "risk_level": "CRITICAL"
+      },
+      {
+        "plot_id": "00000000-0000-4000-8000-000000000104",
+        "risk_level": "HIGH"
+      }
+    ],
+    "change_codes": [
+      "EARLIER_ONSET",
+      "TEMPERATURE_DROP"
+    ]
+  },
+  "previous_tasks": []
+}

@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, TypeAdapter
@@ -51,7 +52,11 @@ def validate(raw, snapshot):
     caps = snapshot["resources"]["resources"]
     total = {}
     priorities = set()
-    end = TypeAdapter(AwareDatetime).validate_python(snapshot["risk"]["expected_end"])
+    risk = snapshot["risk"]
+    end = TypeAdapter(AwareDatetime).validate_python(risk["expected_end"])
+    onset = TypeAdapter(AwareDatetime).validate_python(risk["expected_start"])
+    if onset >= end:
+        raise ValueError("invalid risk window")
     for task in proposed.tasks:
         plot = plots[task.plot_id]
         if task.priority in priorities:
@@ -62,11 +67,14 @@ def validate(raw, snapshot):
             (identity in known or task.task_id in prior_ids) and known.get(identity) != task.task_id
         ):
             raise ValueError("duplicate or reassigned task")
-        if task.status != "PENDING" or not now() < task.deadline <= end:
+        if task.status != "PENDING" or not now() < task.deadline <= onset:
             raise ValueError("invalid task deadline")
         used.add(task.task_id)
         known[identity] = task.task_id
         for ref in task.references:
+            if ("SIMULATION" in ref.source.upper()
+                    and snapshot.get("weather", {}).get("source") != "SIMULATION"):
+                raise ValueError("simulation evidence outside test weather")
             if (
                 ref.equipment
                 and "pump" in ref.equipment
@@ -90,12 +98,13 @@ def validate(raw, snapshot):
                 if v and caps.get(k) is not True:
                     raise ValueError("no pump")
             else:
-                total[k] = total.get(k, 0) + v
-                if total[k] > caps.get(k, -1):
+                # Match the advisor's decimal quantities even at exact capacity.
+                total[k] = total.get(k, 0) + Decimal(str(v))
+                if caps.get(k) is None or total[k] > Decimal(str(caps[k])):
                     raise ValueError("over capacity")
     if proposed.estimated_cost_inr and proposed.estimated_cost_inr > caps.get("budget_inr", -1):
         raise ValueError("over budget")
-    if total.get("budget_inr", 0) > (proposed.estimated_cost_inr or 0):
+    if total.get("budget_inr", 0) > Decimal(str(proposed.estimated_cost_inr or 0)):
         raise ValueError("understated cost")
     body = proposed.model_dump(mode="json", exclude_none=True)
     body["estimated_cost_inr"] = proposed.estimated_cost_inr
@@ -153,4 +162,4 @@ def reminder(plan, timestamp):
     if deadlines:
         due = min(deadlines) - timedelta(minutes=30)
         if due > max(now(), timestamp) + timedelta(minutes=1):
-            return dict(due_at=due.isoformat(), reason="CHECK_PENDING_TASKS")
+            return dict(due_at=due.isoformat(), reason="TASK_REMINDER")

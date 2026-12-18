@@ -135,6 +135,15 @@ def deliver_loop(dsn, service):
         time.sleep(2)
 
 
+def configured_advisor(env):
+    if not env.get("ADVISOR_URL"):
+        return None
+    key = env["ADVISOR_SIGNING_KEY"]
+    if key == env["CENTRAL_SIGNING_KEY"]:
+        raise ValueError("advisor and central signing keys must be different")
+    return Service(env["ADVISOR_URL"], key, "advisor")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="AWS SQS worker. Live use may incur charges.", allow_abbrev=False
@@ -152,11 +161,7 @@ def main():
     if not dsn.startswith(("postgresql://", "postgres://")):
         raise ValueError("workers require shared PostgreSQL")
     service = Service(env["CENTRAL_URL"], env["CENTRAL_SIGNING_KEY"])
-    advisor = (
-        Service(env["ADVISOR_URL"], env["ADVISOR_SIGNING_KEY"], "advisor")
-        if env.get("ADVISOR_URL")
-        else None
-    )
+    advisor = configured_advisor(env)
     try:
         session = live_session(allow_aws=args.allow_aws)
         binding = connect_queue(session, env["QUEUE_URL"], env["CROP_AWS_ACCOUNT_ID"])

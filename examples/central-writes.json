@@ -151,7 +151,7 @@
       "operation_id": "9d270d54-0e12-5775-aa62-ece0420a372a",
       "body": {
         "due_at": "2026-12-18T13:10:53.657369+00:00",
-        "reason": "CHECK_PENDING_TASKS"
+        "reason": "TASK_REMINDER"
       },
       "result": {
         "followup_id": "280bf4bd-9aa8-5bb4-b5c8-ea7628f98839"

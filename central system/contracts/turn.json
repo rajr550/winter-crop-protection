@@ -1,0 +1,58 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "USER_MESSAGE",
+      "title": "Type",
+      "type": "string"
+    },
+    "message_id": {
+      "format": "uuid",
+      "title": "Message Id",
+      "type": "string"
+    },
+    "conversation_id": {
+      "format": "uuid",
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "format": "uuid",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "hi",
+        "mr",
+        "en"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "content": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Content",
+      "type": "string"
+    },
+    "attachments": {
+      "items": {},
+      "maxItems": 0,
+      "title": "Attachments",
+      "type": "array"
+    }
+  },
+  "required": [
+    "type",
+    "message_id",
+    "conversation_id",
+    "incident_id",
+    "language",
+    "content",
+    "attachments"
+  ],
+  "title": "Turn",
+  "type": "object"
+}

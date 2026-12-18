@@ -1,11 +1,13 @@
 """Production model/tool protocol tests using scripted provider responses."""
 
 import json
+from datetime import timedelta
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from botocore.stub import Stubber
 
+from agent.contracts import now
 from agent.demo import Fixture
 from agent.dialogue import TOOLS
 from agent.tools import Router
@@ -235,6 +237,35 @@ class Chat(TestCase):
         self.assertFalse(reply["references"])
         self.assertIn("stale", reply["content"])
         self.assertFalse(self.f.ops)
+
+    def test_advisor_weather_rechecked_after_model_tool_reads(self):
+        for update, warning in [
+            ({"updated_at": (now() - timedelta(hours=3)).isoformat()}, "stale"),
+            ({"current": {"temperature_c": -10}}, "records changed"),
+        ]:
+            with self.subTest(update=update):
+                self.f.data["weather"].update(
+                    updated_at=now().isoformat(), current={"temperature_c": 8}
+                )
+                calls = iter(
+                    [
+                        result("search_guidance", {"topic": "general"}),
+                        result("route_turn", {"intent": "answer"}, "b"),
+                        result("write_reply", {"text": "Your tomatoes are at risk.", "facts": [1]}),
+                        result("check_reply", PASS),
+                    ]
+                )
+
+                def model(**kwargs):
+                    if kwargs["toolConfig"]["tools"][0]["toolSpec"]["name"] == "check_reply":
+                        self.f.data["weather"].update(update)
+                    return next(calls)
+
+                self.br.converse.side_effect = model
+                frame = self.f.chat("What about tomato?")
+                self.assertFalse(frame["references"])
+                self.assertIn(warning, frame["content"])
+                self.assertFalse(self.f.ops)
 
     def test_closed_during_generation(self):
         self.f.agent.process(self.f.event())
