@@ -1,5 +1,8 @@
 # Deploy the agent on AWS
 
+See the [advisor deployment guide](ADVISOR.md) for the separate Member 3 service,
+its private HTTPS origin and the worker's AdvisorUrl setting.
+
 This is an optional billable deployment. The offline demo needs no AWS account. The stack creates a FIFO queue, dead-letter queue, ECS cluster, worker task definition and service, worker security group, IAM roles, logs and alarms. It uses existing private networking, ECR, a Secrets Manager secret and Member 1's PostgreSQL database. It does not publish any fake events. The worker has no permission to send SQS messages.
 
 ## Prepare

@@ -6,6 +6,11 @@ The [Member 2 worker](agent/) calls the [Member 3 service](agentic-intelligence/
 
 ## Run a local demonstration
 
+The optional [AWS retrieval and deployment guide](infra/ADVISOR.md) covers
+reviewed S3 passages, Titan, pgvector, Converse and the separate indexing task.
+Set ADVISOR_RETRIEVAL to bedrock only for the configured service. The default
+is local and all simulation routes bypass cloud calls.
+
 Use Python 3.11 in PowerShell from the project root. The virtual environment stays inside this folder.
 
 ~~~powershell

@@ -1,5 +1,6 @@
 from datetime import timedelta
 import json
+from time import monotonic
 from jsonschema import Draft202012Validator, FormatChecker
 
 from ..ingestion.catalogue import SHARED
@@ -25,7 +26,7 @@ COPY = {
 }
 
 
-def plan(s, rules, now, simulation=False):
+def plan(s, rules, now, simulation=False, *, retriever=None):
     scope = window(s, now, simulation)
     if not scope:
         return
@@ -33,6 +34,18 @@ def plan(s, rules, now, simulation=False):
     expected = "simulation" if simulation else "approved"
     active = [r for r in rules if r.decision == expected]
     groups = list(candidates(s, active, now, codes, temps))
+    if retriever is not None and not simulation:
+        if end <= now + timedelta(minutes=1):
+            return
+        started = monotonic()
+        eligible = {item.rule.code: item.rule for _, choices in groups for item in choices}
+        supported = retriever.supported(eligible, s.topic, codes, temps)
+        refreshed = now + timedelta(seconds=monotonic() - started)
+        if refreshed.date() != now.date() or not window(s, refreshed, simulation):
+            return
+        now = refreshed
+        groups = [(pid, [item for item in items if item.rule.code in supported])
+                  for pid, items in groups]
     # A one-minute handoff allowance before starting. Schedule backwards from the cutoff.
     selected = solve(groups, s.resources.resources, (end-now)//timedelta(minutes=1)-1,
                      s.constraints.cost_below_inr)
@@ -51,10 +64,13 @@ def plan(s, rules, now, simulation=False):
         ref = dict(source=r.source, published=r.published.isoformat(), district=r.district,
                    state=r.state, crop=r.crop, stage=r.stage, action=item.action,
                    reviewed=True, equipment=r.equipment)
+        explanation = reason.format(n=n, level=names[LEVELS.index(item.level)], m=item.usage[0])
+        if retriever is not None and not simulation and r.evidence_reason:
+            explanation += " " + getattr(r.evidence_reason, s.language)
         tasks.append(dict(task_id=item.task_id, plot_id=item.plot_id, priority=n,
                           status="PENDING", deadline=cursor.isoformat(), action=item.action,
                           required_resources=need, references=[ref],
-                          reason=reason.format(n=n, level=names[LEVELS.index(item.level)], m=item.usage[0])))
+                          reason=explanation))
     covered = {t.plot_id for t in selected}
     risks = [unmet.format(p=p) for p, _ in groups if p not in covered] + [warning]
     result = dict(tasks=tasks, estimated_cost_inr=float(sum(t.usage[-1] for t in selected)),

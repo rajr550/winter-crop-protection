@@ -1,0 +1,262 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Internal frost advisor API and separate on-demand evidence indexing task
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PrivateSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+  WorkerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  CertificateArn:
+    Type: String
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+  AdvisorHost:
+    Type: String
+    AllowedPattern: '[a-z0-9.-]+[a-z0-9]'
+  Image:
+    Type: String
+    Description: Advisor ECR image URI with immutable tag or digest
+  BucketName:
+    Type: String
+  ApiSecretArn:
+    Type: String
+    Description: JSON secret with ADVISOR_SIGNING_KEY and ADVISOR_DATABASE_URL
+  IndexSecretArn:
+    Type: String
+    Description: Separate JSON secret with ADVISOR_INDEX_DSN
+  ModelId:
+    Type: String
+    AllowedPattern: '[a-zA-Z0-9.:_-]+'
+    Description: Regional foundation model supporting Converse with named tool choice
+  AdvisorCount:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    MaxValue: 10
+Resources:
+  Cluster:
+    Type: AWS::ECS::Cluster
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+  Front:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: Only agent workers can reach the HTTPS listener
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, SourceSecurityGroupId: !Ref WorkerSecurityGroup}
+  Tasks:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: Advisor containers behind internal ALB
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref Front}
+  DatabaseAccess:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref DatabaseSecurityGroup
+      SourceSecurityGroupId: !Ref Tasks
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+  Balancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Scheme: internal
+      Type: application
+      Subnets: !Ref PrivateSubnets
+      SecurityGroups: [!Ref Front]
+  Targets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Protocol: HTTP
+      Port: 8080
+      VpcId: !Ref Vpc
+      TargetType: ip
+      HealthCheckPath: /healthz
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balancer
+      Protocol: HTTPS
+      Port: 443
+      Certificates: [{CertificateArn: !Ref CertificateArn}]
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      DefaultActions: [{Type: forward, TargetGroupArn: !Ref Targets}]
+  Alias:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref AdvisorHost
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt Balancer.DNSName
+        HostedZoneId: !GetAtt Balancer.CanonicalHostedZoneID
+  ApiExecution:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ApiSecret
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: !Ref ApiSecretArn}
+  IndexExecution:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: IndexSecret
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: !Ref IndexSecretArn}
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+      Policies:
+        - PolicyName: SemanticRetrieval
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}
+  IndexRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+      Policies:
+        - PolicyName: IndexApprovedExcerpts
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}/reviewed/*
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0
+  ApiTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Cpu: '512'
+      Memory: '1024'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt ApiExecution.Arn
+      TaskRoleArn: !GetAtt ApiRole.Arn
+      ContainerDefinitions:
+        - Name: advisor
+          Image: !Ref Image
+          Essential: true
+          PortMappings: [{ContainerPort: 8080}]
+          Environment:
+            - {Name: AWS_DEFAULT_REGION, Value: !Ref 'AWS::Region'}
+            - {Name: ADVISOR_RETRIEVAL, Value: bedrock}
+            - {Name: ADVISOR_MODEL_ID, Value: !Ref ModelId}
+          Secrets:
+            - Name: ADVISOR_DATABASE_URL
+              ValueFrom: !Sub '${ApiSecretArn}:ADVISOR_DATABASE_URL::'
+            - Name: ADVISOR_SIGNING_KEY
+              ValueFrom: !Sub '${ApiSecretArn}:ADVISOR_SIGNING_KEY::'
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref 'AWS::Region'
+              awslogs-stream-prefix: advisor
+  IndexTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Cpu: '512'
+      Memory: '1024'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt IndexExecution.Arn
+      TaskRoleArn: !GetAtt IndexRole.Arn
+      ContainerDefinitions:
+        - Name: indexer
+          Image: !Ref Image
+          Essential: true
+          Command: [python, -m, intelligence.ingestion.index, --apply]
+          Environment:
+            - {Name: AWS_DEFAULT_REGION, Value: !Ref 'AWS::Region'}
+            - {Name: ADVISOR_BUCKET, Value: !Ref BucketName}
+          Secrets:
+            - Name: ADVISOR_INDEX_DSN
+              ValueFrom: !Sub '${IndexSecretArn}:ADVISOR_INDEX_DSN::'
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref 'AWS::Region'
+              awslogs-stream-prefix: indexer
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: [Listener, DatabaseAccess]
+    Properties:
+      Cluster: !Ref Cluster
+      DesiredCount: !Ref AdvisorCount
+      LaunchType: FARGATE
+      TaskDefinition: !Ref ApiTask
+      HealthCheckGracePeriodSeconds: 60
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      LoadBalancers:
+        - {ContainerName: advisor, ContainerPort: 8080, TargetGroupArn: !Ref Targets}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          SecurityGroups: [!Ref Tasks]
+          Subnets: !Ref PrivateSubnets
+  Failures:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - {Name: LoadBalancer, Value: !GetAtt Balancer.LoadBalancerFullName}
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+Outputs:
+  AdvisorUrl:
+    Value: !Sub https://${AdvisorHost}
+  ClusterName:
+    Value: !Ref Cluster
+  IndexTaskArn:
+    Value: !Ref IndexTask
+  TaskSecurityGroup:
+    Value: !Ref Tasks
+  LogGroup:
+    Value: !Ref Logs
