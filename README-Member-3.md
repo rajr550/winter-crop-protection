@@ -1,6 +1,6 @@
 # Winter Crop Protection | Member 3
 
-This folder is the repository root for the Member 3 contribution. Merge the contents into the team's root alongside central-system and agentic-intelligence/agent. The standalone Python service is in [agentic-intelligence/intelligence](agentic-intelligence/intelligence). It reads a structured snapshot and returns a single proposal or null. It does not change farm records, publish a plan, contact farmers, call an LLM or start AWS resources.
+The [Member 2 worker](agent/) calls the [Member 3 service](agentic-intelligence/intelligence). The service reads a structured snapshot and returns a single proposal or null. It does not change farm records, publish a plan, contact farmers, call an LLM or start AWS resources.
 
 **Readiness** — The software is ready for joint simulation. There are **zero approved field interventions**. Real requests therefore return success with null data. The [evidence register](agentic-intelligence/intelligence/knowledge_base/source-review.json) records why the available bulletin cannot authorize the Jaipur examples. Do not use the demonstration tasks as farming instructions.
 
@@ -11,7 +11,8 @@ Use Python 3.11 in PowerShell from the project root. The virtual environment sta
 ~~~powershell
 python -m venv .venv
 $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
-& $python -m pip install -r .\agentic-intelligence\intelligence\requirements.txt
+& $python -m pip install -r requirements-integration.txt
+& $python -B -X utf8 -m agent.demo --member3 --chat
 & $python -B -X utf8 -m unittest discover -s tests/member3 -v
 Set-Location .\agentic-intelligence
 & $python -B -X utf8 -m intelligence.smoke guidance --simulation
@@ -19,7 +20,7 @@ Set-Location .\agentic-intelligence
 & $python -B -X utf8 -m intelligence.local_https --check
 ~~~
 
-The first two examples call the service in memory. The HTTPS check creates a temporary certificate, uses an ephemeral loopback port, verifies both responses and shuts down. No account or permanent signing key is needed. Static examples have historical timestamps. Both demo commands refresh them automatically.
+Enter `quit` to exit the joint chat. The two smoke commands call the service in memory. The HTTPS check creates a temporary certificate, uses an ephemeral loopback port, verifies both responses and shuts down. No account or permanent signing key is needed. Static examples have historical timestamps. Both smoke commands refresh them automatically.
 
 [Example outputs for 13 cases](agentic-intelligence/shared/mock_data/simulation-results.json) are reproducible from agentic-intelligence with `python -B -X utf8 -m intelligence.export_examples`. This also refreshes the input and rule schemas. The proposal schema and two original requests came from the team ZIP. The combined example assigns the fictional pump task to the critical wheat plot and a manual task to the high-risk tomato plot for ₹115 total. With one worker it retains the critical plot, reports the uncovered plot and costs ₹40.
 
@@ -51,11 +52,11 @@ These signed probes send simulation weather to the operational server. Expect HT
 
 ## Verification and merge checklist
 
-Local Python 3.11 verification passed 16 tests including the supplied worker's actual Service, planning.select and simulated SQLite conversation. An independent grid enumerated 64 combinations of water, covers and budget. Both signed loopback routes returned 200 and two synthetic tasks. The tests check confirmation before a pump change, revision after approval, duplicate delivery, stale weather, strict savings, history, multilingual output, deadlines, evidence and token rejection. They do not measure field protection, prevented losses or live AWS delivery.
+The tests include the merged worker's Service, planning.select and simulated SQLite conversation. An independent grid enumerates 64 combinations of water, covers and budget. The tests check confirmation before a pump change, revision after approval, duplicate delivery, stale weather, strict savings, history, multilingual output, deadlines, evidence and token rejection. They do not measure field protection, prevented losses or live AWS delivery.
 
-The two worker tests use a merged agent package if present. Otherwise they load the team's trusted Member-3-Assignment.zip from the parent folder, or from the MEMBER3_ZIP environment variable. They skip if neither exists. They unpack only Python and SQL under a temporary project directory for the test and remove it afterwards.
+The worker tests import the checked-out `agent/` package directly. No assignment ZIP is required. From the repository root run `python -X utf8 -m unittest -v` for both suites.
 
 1. Member 1 should confirm pilot districts, stage names, risk and weather freshness, equipment assumptions and available resource units.
 2. Follow the [catalogue review procedure](agentic-intelligence/intelligence/knowledge_base/REVIEW.md) with a local agricultural reviewer before enabling any intervention.
 3. Member 2 should confirm the [v1 adapter](agentic-intelligence/shared/contracts/advisor-v1.md), distribute a separate signing key securely, and configure the HTTPS origin. Repeat the confirmation test with an isolated S1 farm, including a competing version update and incident closure.
-4. Merge only the Member 3 files and reconcile any existing shared schema by diff. Keep secrets, certificates, environments and the original ZIP out of Git. Run the suite after merging and check that no worker tests skip. The team owns the eventual AWS rollout and end-to-end delivery checks.
+4. Keep secrets, certificates, environments and the original ZIP out of Git. Run the suite after merging and check that the worker and advisor integration tests run. The team owns the eventual AWS rollout and end-to-end delivery checks.

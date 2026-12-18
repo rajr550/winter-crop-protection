@@ -134,17 +134,22 @@ def deliver_loop(dsn, service):
         time.sleep(2)
 
 
+def configured_advisor(env):
+    if not env.get("ADVISOR_URL"):
+        return None
+    key = env["ADVISOR_SIGNING_KEY"]
+    if key == env["CENTRAL_SIGNING_KEY"]:
+        raise ValueError("advisor and central signing keys must be different")
+    return Service(env["ADVISOR_URL"], key, "advisor")
+
+
 def main():
     env = os.environ
     dsn = env["DATABASE_URL"]
     if not dsn.startswith(("postgresql://", "postgres://")):
         raise ValueError("workers require shared PostgreSQL")
     service = Service(env["CENTRAL_URL"], env["CENTRAL_SIGNING_KEY"])
-    advisor = (
-        Service(env["ADVISOR_URL"], env["ADVISOR_SIGNING_KEY"], "advisor")
-        if env.get("ADVISOR_URL")
-        else None
-    )
+    advisor = configured_advisor(env)
     agent = Agent(Store(dsn), service, model(), advisor)
     sqs = aws("sqs")
     deliveries = threading.Thread(target=deliver_loop, args=(dsn, service), daemon=True)

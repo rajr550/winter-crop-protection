@@ -1,4 +1,4 @@
-# Winter Crop Protection · Member 2
+# Winter Crop Protection · Agent and agricultural advisor
 
 The Python worker consumes protocol 1.0 events, selects tools for farmer messages, validates plans, requests approval for resource changes, requests follow-ups and persists chat replies. Member 1 owns continuous monitoring, dashboard information, detecting changes, triggering events, scheduling and delivery to devices. Member 3 owns knowledge retrieval and agricultural optimisation. Member 2 only acts when S1 sends a turn or an event.
 
@@ -11,7 +11,35 @@ The Python worker consumes protocol 1.0 events, selects tools for farmer message
 
 See [the combined conversation](examples/combined-turn.json) and [planner request](examples/combined-request.json).
 
-## Run the demo
+## Run Member 2 with Member 3
+
+Start in the repository root with Python 3.11. The joint demo uses the worker in
+`agent/` and the actual advisor code in `agentic-intelligence/intelligence/`.
+The farm, weather, evidence, costs and central writes are simulated. The two services
+communicate using signed POSTs over certificate-verified loopback HTTPS. The
+temporary certificate and signing key are isolated to this run. No AWS account is needed.
+
+~~~powershell
+python -m venv .venv
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python -m pip install -r requirements-integration.txt
+& $python -X utf8 -m agent.demo --member3 --lang en
+& $python -X utf8 -m agent.demo --member3 --chat --frames
+& $python -X utf8 -m unittest -v
+~~~
+
+Try `guidance water`, `what if pump failed`, `pump failed`, `yes`, `plan` and
+`why 1`. Guidance and previews leave farm data unchanged. Only the confirmed
+change updates the simulated resource version and triggers a replacement plan.
+The automatic demo also checks duplicate delivery. Choose `--lang hi` or
+`--lang mr` for Hindi or Marathi output.
+
+**Field use is pending review.** The operational catalogue contains zero approved
+actions. The operational advisor returns null until reviewed rules are supplied.
+See [Member 3 setup and evidence limits](README-Member-3.md) and the
+[internal contract](agentic-intelligence/shared/contracts/advisor-v1.md).
+
+## Run the worker with its original planner fixture
 
 Use Python 3.10–3.12 in the project root. On the original development machine the offline demo can run immediately with `python -X utf8 -m agent.demo --lang hi`. For a fresh checkout on Windows run the following in PowerShell.
 
@@ -80,6 +108,9 @@ The worker cannot issue arbitrary SQL or URLs from model output. It withholds pl
 
 ## Verify
 
+Use the environment with `requirements-integration.txt` installed for combined
+test discovery. The two production services keep separate dependency files.
+
 ~~~powershell
 python -X utf8 -m unittest -v
 python -X utf8 tests/run_postgres.py
@@ -88,7 +119,7 @@ python -X utf8 -m agent.examples
 
 The first command skips the PostgreSQL concurrency check unless TEST_DATABASE_URL points at an isolated test database. The second runs the whole suite with a disposable password-protected loopback cluster using PostgreSQL 18 on Windows. Set PG_BIN if installed elsewhere. Simulated errors in the test log exercise retry paths. The third regenerates synthetic JSON examples with fresh expiry times and deadlines.
 
-The local verification run passed 43 tests, including PostgreSQL concurrency and confirmation across workers. Bedrock and SQS used botocore stubs. HTTP tests used mocked transports. The AWS template previously passed cfn-lint. A live model, real S1 and Member 3 services, AWS deployment and device delivery still need an integrated run.
+The joint tests exercise both advisor routes over local HTTPS, with a synthetic S1 and SQLite. Bedrock and SQS use botocore stubs. Live S1, model calls, cloud deployment and device delivery require separate integration checks.
 
 ## Integration guides
 
