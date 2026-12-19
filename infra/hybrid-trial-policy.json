@@ -14,12 +14,12 @@
         "sqs:ChangeMessageVisibility",
         "sqs:SendMessage"
       ],
-      "Resource": "arn:aws:sqs:ap-south-1:${aws:PrincipalAccount}:crop-trial-*.fifo"
+      "Resource": "arn:aws:sqs:ap-south-1:ACCOUNT_ID:crop-trial-*.fifo"
     },
     {
       "Sid": "RouteSyntheticFarmMessages",
       "Effect": "Allow",
-      "Action": "bedrock:InvokeModel",
+      "Action": ["bedrock:InvokeModel", "bedrock:GetFoundationModelAvailability"],
       "Resource": "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0"
     }
   ]

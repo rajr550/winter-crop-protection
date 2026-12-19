@@ -5,7 +5,7 @@ import json
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-STACKS = ["foundation", "advisor-storage", "worker", "central", "advisor", "web"]
+STACKS = ["release", "foundation", "advisor-storage", "worker", "central", "advisor", "web"]
 WEB = ["index.html", "manifest.webmanifest", "app.js", "sw.js", "style.css", "192.png", "512.png"]
 
 
@@ -41,7 +41,7 @@ def main():
         files["web/" + n] = ROOT / "frontend/design" / n
     for n in STACKS:
         files[f"infra/{n}.yaml"] = ROOT / "infra" / (n + ".yaml")
-    for n in ["HOSTING.md", "ADVISOR.md", "README.md", "prepare_hosting.py"]:
+    for n in ["HOSTING.md", "ADVISOR.md", "README.md", "prepare_hosting.py", "publish_web.py", "check_release.py"]:
         files["infra/" + n] = ROOT / "infra" / n
     for path in files.values():
         if not path.is_file():

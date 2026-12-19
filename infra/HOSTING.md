@@ -1,5 +1,12 @@
 # FarmSaathi AWS deployment review
 
+After extracting the ZIP, run `python infra/publish_web.py` for offline asset validation.
+Only after billing approval, backend authentication, two-user isolation tests and web stack
+deployment, install boto3 and supply `--publish --profile ROLE_PROFILE --account ACCOUNT_ID --region REGION --stack WEB_STACK`.
+This uploads only the nine web files and requests cache invalidation. Anonymous GET /snapshot
+and POST /action must return HTTP 401 with Cache-Control no-store. This smoke check cannot
+verify authenticated access. Retain the prior ZIP for rollback and test sign-in after invalidation.
+
 **Decision — hold provisioning.** These templates describe a hosted pilot. The package contains the static site, infrastructure and cost assumptions. It excludes credentials, database files, model weights and the disposable test server. The Central production image and authenticated browser adapter are missing. Do not deploy the local server.
 
 ## Planning cost
@@ -29,7 +36,17 @@ From the repository root, rebuild the browser bundle with npm ci and npm run bui
 4. Verify shared database migrations, pgvector, certificate verification, least-privilege grants, production worker compatibility with Phase 4 publication, signed internal calls, reviewed crop rules, real weather and notification opt-in. Local Qwen inference does not automatically become Bedrock inference.
 5. Confirm regional Bedrock model access, ACM certificates for the gateway and advisor names, a public Route 53 zone and an associated private zone for the advisor. Use a trusted certificate for each. Verify all container digests and scan results. This design has a single NAT, a single database instance and one Central task. It is a pilot without high availability.
 
-## Stack order after approval
+## Staged deployment after approval
+
+Run `python infra/check_release.py` with PyYAML installed to check nested parameters offline.
+Use the parent release.yaml OR individual stacks, never both for one environment.
+Only after approval, use `aws cloudformation package --template-file infra/release.yaml --s3-bucket APPROVED_PRIVATE_BUCKET --output-template-file packaged.yaml` with the deployment profile and region. Packaging uploads templates. Review a CloudFormation change set with CAPABILITY_IAM before each stage.
+
+1. Stage storage creates billable networking, RDS, the operations SNS topic, evidence storage and ECR repositories. Subscribe and confirm an operator to OperationsTopic for alarms. No farmer messages go to this topic. Verify the cost of alarms and notifications separately.
+2. Build images from the repo, push to the matching repositories, and supply sha256: digests. Prepare secrets and migrations separately. Use the RDS endpoint with sslmode=verify-full and no conflicting connection options. Stage services creates the queue and service infrastructure. Keep counts at zero until readiness checks. Provide WorkerSecretArn, CentralSecretArn, CertificateArn, HostedZoneId and ApiHost. The default worker uses commands without Bedrock permission. Leave AdvisorDigest empty until Bedrock, evidence and advisor secrets are ready. Setting AdvisorDigest enables advisor infrastructure and connects workers to that endpoint. Set ModelProvider to bedrock separately for free-form routing.
+3. Follow the startup order below, skipping the advisor when disabled. Stage web adds CloudFront and S3. Pass WebStack to publish_web.py. Preserve all earlier parameter values on updates. Moving backwards or clearing AdvisorDigest can delete stacks. Review the change set first.
+
+## Individual stack dependencies
 
 - **foundation.yaml** creates two public and two private subnets, NAT, private RDS, security group and Central and worker ECR repositories. This starts charges. **advisor-storage.yaml** creates private evidence storage and advisor ECR. Never use the administrator database secret for application tasks.
 - Set up separate app secrets, apply migrations from inside the VPC, and publish pinned images. Configure a common region and stable HTTPS hostnames. See [worker](README.md) and [advisor](ADVISOR.md) for exact parameters and IAM boundaries.

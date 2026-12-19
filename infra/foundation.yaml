@@ -106,6 +106,37 @@ Resources:
       BackupRetentionPeriod: 7
       DBSubnetGroupName: !Ref DbGroup
       VPCSecurityGroups: [!Ref DatabaseSecurityGroup]
+  Operations:
+    Type: AWS::SNS::Topic
+  NotifyPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Operations]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudwatch.amazonaws.com}
+            Action: sns:Publish
+            Resource: !Ref Operations
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:*'
+  LowStorage:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmActions: [!Ref Operations]
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions: [{Name: DBInstanceIdentifier, Value: !Ref Database}]
+      Period: 300
+      Statistic: Minimum
+      EvaluationPeriods: 2
+      Threshold: 2147483648
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
   WorkerImages:
     Type: AWS::ECR::Repository
     Properties: {ImageTagMutability: IMMUTABLE, ImageScanningConfiguration: {ScanOnPush: true}}
@@ -113,6 +144,7 @@ Resources:
     Type: AWS::ECR::Repository
     Properties: {ImageTagMutability: IMMUTABLE, ImageScanningConfiguration: {ScanOnPush: true}}
 Outputs:
+  OperationsTopic: {Value: !Ref Operations}
   Vpc: {Value: !Ref Vpc}
   PublicSubnets: {Value: !Join [',', [!Ref Public0, !Ref Public1]]}
   PrivateSubnets: {Value: !Join [',', [!Ref Private0, !Ref Private1]]}

@@ -3,7 +3,7 @@
 Use fictional inputs only. This pilot has two live AWS services plus STS for identity verification. The local browser, API, PostgreSQL, advisor, weather, and notification simulation stay on the laptop.
 
 1. Follow the environment setup in README.md. Install the login provider in that environment using `uv pip install --python .venv-pwa/Scripts/python.exe "botocore[crt]"`. Use AWS CLI v2 with browser login support.
-2. Use a separate IAM profile. Choose the IAM user winter-crop-agent and complete MFA on AWS. Do not put AWS keys in browser code, chat or version control.
+2. In a private copy of infra/hybrid-trial-policy.json replace ACCOUNT_ID with your AWS account number before applying it. Keep that copy outside Git. Use a separate IAM profile. Choose the IAM user winter-crop-agent and complete MFA on AWS. Do not put AWS keys in browser code, chat or version control.
 3. Run from the repository root in PowerShell.
 
 ~~~powershell

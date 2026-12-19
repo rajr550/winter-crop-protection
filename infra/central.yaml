@@ -1,5 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Parameters:
+  OperationsTopic: {Type: String, Default: ''}
   BillingAcknowledgement:
     Type: String
     Default: BLOCKED
@@ -22,6 +23,8 @@ Rules:
     Assertions:
       - Assert: !Equals [!Ref BillingAcknowledgement, I_ACCEPT_AWS_CHARGES]
         AssertDescription: Review pricing and get approval before provisioning.
+Conditions:
+  Notify: !Not [!Equals [!Ref OperationsTopic, '']]
 Resources:
   Cluster:
     Type: AWS::ECS::Cluster
@@ -151,5 +154,18 @@ Resources:
           Subnets: !Ref PrivateSubnets
       LoadBalancers:
         - {ContainerName: central, ContainerPort: 8080, TargetGroupArn: !Ref Targets}
+  ApiErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmActions: !If [Notify, [!Ref OperationsTopic], !Ref 'AWS::NoValue']
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions: [{Name: LoadBalancer, Value: !GetAtt Balancer.LoadBalancerFullName}]
+      Period: 60
+      Statistic: Sum
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
 Outputs:
   CentralUrl: {Value: !Sub 'https://${ApiHost}'}

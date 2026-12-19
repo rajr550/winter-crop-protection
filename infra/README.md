@@ -33,6 +33,7 @@ $parameters = @(
   "BillingAcknowledgement=$env:CROP_BILLING_ACK", "QueueOwnership=$env:QUEUE_OWNERSHIP",
   "Image=$image", "Vpc=$env:VPC_ID", "PrivateSubnets=$env:PRIVATE_SUBNET_IDS",
   "CentralUrl=$env:CENTRAL_URL", "SecretArn=$env:SECRET_ARN",
+  "ModelProvider=bedrock"
   "ModelId=$env:BEDROCK_MODEL_ID"
 )
 if ($env:ADVISOR_URL) { $parameters += "AdvisorUrl=$env:ADVISOR_URL" }
