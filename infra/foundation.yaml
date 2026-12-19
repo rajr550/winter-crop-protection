@@ -1,0 +1,124 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  BillingAcknowledgement:
+    Type: String
+    Default: BLOCKED
+    AllowedValues: [BLOCKED, I_ACCEPT_AWS_CHARGES]
+Rules:
+  RequireApproval:
+    Assertions:
+      - Assert: !Equals [!Ref BillingAcknowledgement, I_ACCEPT_AWS_CHARGES]
+        AssertDescription: Review pricing and get approval before provisioning.
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties: {CidrBlock: 10.65.0.0/16, EnableDnsSupport: true, EnableDnsHostnames: true}
+  Internet:
+    Type: AWS::EC2::InternetGateway
+  Link:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref Internet}
+  Address:
+    Type: AWS::EC2::EIP
+    Properties: {Domain: vpc}
+  Nat:
+    Type: AWS::EC2::NatGateway
+    DependsOn: Link
+    Properties: {SubnetId: !Ref Public0, AllocationId: !GetAtt Address.AllocationId}
+  PublicRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc}
+  PublicDefault:
+    Type: AWS::EC2::Route
+    DependsOn: Link
+    Properties: {RouteTableId: !Ref PublicRoutes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Internet}
+  Public0:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.65.0.0/24
+      MapPublicIpOnLaunch: false
+  PublicRoute0:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {RouteTableId: !Ref PublicRoutes, SubnetId: !Ref Public0}
+  Public1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.65.1.0/24
+      MapPublicIpOnLaunch: false
+  PublicRoute1:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {RouteTableId: !Ref PublicRoutes, SubnetId: !Ref Public1}
+  PrivateRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc}
+  PrivateDefault:
+    Type: AWS::EC2::Route
+    DependsOn: Link
+    Properties: {RouteTableId: !Ref PrivateRoutes, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref Nat}
+  Private0:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.65.10.0/24
+      MapPublicIpOnLaunch: false
+  PrivateRoute0:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {RouteTableId: !Ref PrivateRoutes, SubnetId: !Ref Private0}
+  Private1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.65.11.0/24
+      MapPublicIpOnLaunch: false
+  PrivateRoute1:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {RouteTableId: !Ref PrivateRoutes, SubnetId: !Ref Private1}
+  DbGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private PostgreSQL
+      SubnetIds: [!Ref Private0, !Ref Private1]
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties: {VpcId: !Ref Vpc, GroupDescription: PostgreSQL for approved service groups only}
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: '16'
+      DBInstanceClass: db.t4g.micro
+      DBName: farm
+      AllocatedStorage: '20'
+      StorageType: gp3
+      MasterUsername: farmadmin
+      ManageMasterUserPassword: true
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: 7
+      DBSubnetGroupName: !Ref DbGroup
+      VPCSecurityGroups: [!Ref DatabaseSecurityGroup]
+  WorkerImages:
+    Type: AWS::ECR::Repository
+    Properties: {ImageTagMutability: IMMUTABLE, ImageScanningConfiguration: {ScanOnPush: true}}
+  CentralImages:
+    Type: AWS::ECR::Repository
+    Properties: {ImageTagMutability: IMMUTABLE, ImageScanningConfiguration: {ScanOnPush: true}}
+Outputs:
+  Vpc: {Value: !Ref Vpc}
+  PublicSubnets: {Value: !Join [',', [!Ref Public0, !Ref Public1]]}
+  PrivateSubnets: {Value: !Join [',', [!Ref Private0, !Ref Private1]]}
+  DatabaseSecurityGroup: {Value: !Ref DatabaseSecurityGroup}
+  DbHost: {Value: !GetAtt Database.Endpoint.Address}
+  AdminSecretArn: {Value: !GetAtt Database.MasterUserSecret.SecretArn}
+  CentralRepository: {Value: !GetAtt CentralImages.RepositoryUri}
+  WorkerRepository: {Value: !GetAtt WorkerImages.RepositoryUri}
+  NatAddress: {Value: !Ref Address}

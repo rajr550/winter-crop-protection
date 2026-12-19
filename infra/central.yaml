@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  BillingAcknowledgement:
+    Type: String
+    Default: BLOCKED
+    AllowedValues: [BLOCKED, I_ACCEPT_AWS_CHARGES]
+  Vpc: {Type: 'AWS::EC2::VPC::Id'}
+  PrivateSubnets: {Type: 'List<AWS::EC2::Subnet::Id>'}
+  PublicSubnets: {Type: 'List<AWS::EC2::Subnet::Id>'}
+  WorkerSecurityGroup: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  DatabaseSecurityGroup: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  CertificateArn: {Type: 'String'}
+  Image: {Type: 'String'}
+  QueueArn: {Type: 'String'}
+  QueueUrl: {Type: 'String'}
+  CentralSecretArn: {Type: 'String'}
+  HostedZoneId: {Type: 'String'}
+  ApiHost: {Type: 'String'}
+  Count: {Type: Number, Default: 0, AllowedValues: [0, 1]}
+Rules:
+  RequireApproval:
+    Assertions:
+      - Assert: !Equals [!Ref BillingAcknowledgement, I_ACCEPT_AWS_CHARGES]
+        AssertDescription: Review pricing and get approval before provisioning.
+Resources:
+  Cluster:
+    Type: AWS::ECS::Cluster
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 14}
+  Front:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: HTTPS only
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  Tasks:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: Central private tasks
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref Front}
+  DatabaseAccess:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref DatabaseSecurityGroup, SourceSecurityGroupId: !Ref Tasks, IpProtocol: tcp, FromPort: 5432, ToPort: 5432}
+  WorkerAccess:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref DatabaseSecurityGroup, SourceSecurityGroupId: !Ref WorkerSecurityGroup, IpProtocol: tcp, FromPort: 5432, ToPort: 5432}
+  Balancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Scheme: internet-facing
+      SecurityGroups: [!Ref Front]
+      Subnets: !Ref PublicSubnets
+  Alias:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref ApiHost
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt Balancer.DNSName
+        HostedZoneId: !GetAtt Balancer.CanonicalHostedZoneID
+  Targets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Port: 8080
+      Protocol: HTTP
+      TargetType: ip
+      HealthCheckPath: /health/ready
+      VpcId: !Ref Vpc
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balancer
+      Protocol: HTTPS
+      Port: 443
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      Certificates: [{CertificateArn: !Ref CertificateArn}]
+      DefaultActions: [{Type: forward, TargetGroupArn: !Ref Targets}]
+  Execution:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: CentralSecret
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: !Ref CentralSecretArn}
+  Producer:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: PublishEvents
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['sqs:GetQueueAttributes', 'sqs:SendMessage']
+                Resource: !Ref QueueArn
+  Definition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Cpu: '512'
+      Memory: '1024'
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      ExecutionRoleArn: !GetAtt Execution.Arn
+      TaskRoleArn: !GetAtt Producer.Arn
+      ContainerDefinitions:
+        - Name: central
+          Image: !Ref Image
+          PortMappings: [{ContainerPort: 8080}]
+          Environment:
+            - {Name: QUEUE_URL, Value: !Ref QueueUrl}
+          Secrets:
+            - {Name: CENTRAL_CONFIG, ValueFrom: !Ref CentralSecretArn}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: central
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: [Listener, DatabaseAccess]
+    Properties:
+      Cluster: !Ref Cluster
+      DesiredCount: !Ref Count
+      TaskDefinition: !Ref Definition
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          SecurityGroups: [!Ref Tasks]
+          Subnets: !Ref PrivateSubnets
+      LoadBalancers:
+        - {ContainerName: central, ContainerPort: 8080, TargetGroupArn: !Ref Targets}
+Outputs:
+  CentralUrl: {Value: !Sub 'https://${ApiHost}'}
