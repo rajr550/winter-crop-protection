@@ -1,4 +1,38 @@
-# FarmSaathi · Farmer frontend plan
+# FarmSaathi · Local farmer PWA
+
+The current app is in [app](app). It uses browser JavaScript, CSS, a web app manifest and a service worker, plus the existing Three.js farm. The design folder also contains the earlier standalone prototypes. The React roadmap below is historical.
+
+## Run on this Windows laptop
+
+Start from the repository root with the existing Python environments installed. Use the root environment for the agent and advisor and the separate Central environment for Phase 3. On a fresh checkout, follow the [root setup](../README.md) and [Central setup](../central%20system/README.md) first.
+
+In PowerShell, build the farm once per checkout or after edits to the 3D scene.
+
+~~~powershell
+npm.cmd ci --prefix frontend/design
+npm.cmd run build --prefix frontend/design
+~~~
+
+In one terminal run Central and wait for PASS.
+
+~~~powershell
+Set-Location 'central system'
+.\.venv\Scripts\python.exe -m services.central.phase3 --serve
+~~~
+
+In another terminal at the repository root run the PWA.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 frontend/local.py
+~~~
+
+Open [FarmSaathi](http://127.0.0.1:4173/) in a regular Chrome window. Use the install control in the address bar or the browser menu. Keep both terminals running while using the app. Ctrl+C stops each service. This loopback build is for the laptop. Installing on a phone will require an accessible HTTPS deployment.
+
+- Home, My plan and My farm read Central's simulated Jaipur farm via a read-only adapter. The server uses local demo account A. The dashboard refreshes every minute. Restart Central when the temporary login expires.
+- Ask starts a disposable Member 2 conversation with Member 3 over local HTTPS, copying the resource snapshot and temperature from Central. It uses its own simulated clock, catalogue and plan. There is no shared chat history, write-back, free-form LLM, cloud delivery or real farm advice.
+- Only the app shell and artwork are cached. When disconnected the app displays a server warning. Reconnect or refresh to read farm data again. Keep both services on loopback.
+
+## Earlier frontend plan
 
 **Working name · Design stage · Branch `codex/farmer-frontend` · Based on `f7f54b9`**
 
