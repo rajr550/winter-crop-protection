@@ -1,0 +1,142 @@
+{
+  "pau": {
+    "issuer": "Punjab Agricultural University",
+    "title": "Protect winter vegetables from frost: PAU urges farmers",
+    "date": "2022-12-20",
+    "scope": "Punjab, vegetable production",
+    "section": "PAU News, frost-sensitive vegetables and plant covers",
+    "url": "https://pau.edu/index.php?DO=viewEventDetail&_act=manageEvent&intID=7196",
+    "sha256": "DADCF68A70F08B0A825AB8B7ECD8150A68039DA32F1BFDF9E51531DFA1BB48D0",
+    "anchors": ["20-12-2022", "potato", "tomato", "removable straw coverings"]
+  },
+  "icar": {
+    "issuer": "ICAR Directorate of Rapeseed-Mustard Research",
+    "title": "Hundred years of rapeseed-mustard breeding in India: accomplishments and future strategies",
+    "date": "2011-12",
+    "scope": "India, breeding research",
+    "section": "p. 1104, Frost (PDF p. 12)",
+    "url": "https://epubs.icar.org.in/index.php/IJAgS/article/download/13307/6696#page=12",
+    "sha256": "54D14F446408FB5DB2C8CA783BE7B1139268E542326744C669EBCAB0DC05416A",
+    "anchors": [
+      "Rapeseed-mustard crops are susceptible",
+      "freezing cabinets",
+      "Prakash and RH 7868"
+    ]
+  },
+  "imd": {
+    "issuer": "IMD Meteorological Centre Jaipur",
+    "title": "Impact Based Agro Advisories",
+    "date": "2025-12-25",
+    "scope": "Sikar, Rajasthan, historical only",
+    "section": "PDF p. 2, section 1, cold wave table",
+    "url": "https://mausam.imd.gov.in/Forecast/mcmarq/mcmarq_data/Impact_Based_Forecast_25.12.2025.pdf#page=2",
+    "sha256": null,
+    "anchors": []
+  },
+  "cold": {
+    "issuer": "IMD Mumbai",
+    "title": "Dos and Don’ts for cold wave / ground frost conditions in Agriculture",
+    "date": null,
+    "scope": "General cold-wave guidance",
+    "section": "PDF p. 2, Agriculture",
+    "url": "https://mausam.imd.gov.in/mumbai/mcdata/eng_cwave.pdf#page=2",
+    "sha256": "BA40ACB0E46A105AB7485FAE7B707537B289B80F1C0E7CD43B80651B6FC3077B",
+    "anchors": [
+      "light and frequent irrigation",
+      "evening hours",
+      "mustard"
+    ]
+  },
+  "ks": {
+    "issuer": "Kansas State University Extension",
+    "title": "Freeze Damage to Wheat",
+    "date": null,
+    "scope": "Kansas, spring wheat growth stages",
+    "section": "Injurious temperature table",
+    "url": "https://www.sunflower.k-state.edu/agronomy/wheat/freeze_damage.html",
+    "sha256": "84B08F3E0218F8976952BE38765B9E656260F0D737709639C5AA42613912D6EE",
+    "anchors": [
+      "two hours",
+      "Tillering 12 F",
+      "Jointing 24 F",
+      "Heading 30 F",
+      "Flowering 30 F"
+    ]
+  },
+  "vt": {
+    "issuer": "Virginia Tech Extension",
+    "title": "Virginia grain crops Spring 2026 update",
+    "date": "2026",
+    "scope": "Virginia",
+    "section": "Freeze injury from jointing onward",
+    "url": "https://www.pubs.ext.vt.edu/articles/2026/grains-update-spring-2026.html",
+    "sha256": "3230647428F87049C987942A2A9C578C83CF828422BA9157AF968AFBD4D9F83E",
+    "anchors": [
+      "at or after jointing",
+      "three to five days",
+      "multiple locations"
+    ]
+  },
+  "nc": {
+    "issuer": "NC State Extension",
+    "title": "Frost and Freeze Protection for Vegetable Crops",
+    "date": "2023-05-12",
+    "scope": "North Carolina, field vegetables",
+    "section": "Foliage injury and row covers",
+    "url": "https://vegetables.ces.ncsu.edu/news/frost-and-freeze-protection-for-vegetable-crops/",
+    "sha256": "E0B4181CD55BC09673ED00C1E09075C6C735F6F59778954A6329DA6689D6EA40",
+    "anchors": [
+      "31-33",
+      "potatoes",
+      "tomatoes",
+      "row covers",
+      "heat stress",
+      "sufficient labor",
+      "waxed paper cups"
+    ]
+  },
+  "fao": {
+    "issuer": "FAO",
+    "title": "Frost protection: fundamentals, practice, and economics, Volume 1",
+    "date": "2005",
+    "scope": "Concord grape, literature synthesis",
+    "section": "Chapter 4, Table 4.8 and notes",
+    "url": "https://www.fao.org/4/y7223e/y7223e0a.htm",
+    "sha256": "7A78C43D571B002005B4E4C992CE0C33369B935E53CE9A14B7AD21B91DC62483",
+    "anchors": [
+      "cv. Concord",
+      "Bud burst -3.9 -8.9",
+      "First leaf -2.8 -6.1",
+      "30 minutes"
+    ]
+  },
+  "wind": {
+    "issuer": "FAO",
+    "title": "Frost protection: fundamentals, practice, and economics, Volume 1",
+    "date": "2005",
+    "scope": "Dormant vines, seasonal planning",
+    "section": "Chapter 6, Proper pruning",
+    "url": "https://www.fao.org/4/y7223e/y7223e0c.htm",
+    "sha256": "D7B5BADE78D827C4DB344925B3F81AC7AA732DE9614E4768C232C4A671876E31",
+    "anchors": [
+      "late pruning",
+      "grape vines"
+    ]
+  },
+  "active": {
+    "issuer": "FAO",
+    "title": "Frost protection: fundamentals, practice, and economics, Volume 1",
+    "date": "2005",
+    "scope": "California grapevine data",
+    "section": "Chapter 7, Table 7.7 and Starting and stopping",
+    "url": "https://www.fao.org/4/y7223e/y7223e0d.htm",
+    "sha256": "6B59318EFFA7D92FBC074DB253EE4678CB2F65CA4B26A02117D4B0A645372C7D",
+    "anchors": [
+      "TABLE 7.7",
+      "0.0 to 0.5",
+      "-1.7 2.0 2.5 333 417",
+      "-3.3 2.8 3.3 467 550",
+      "wet-bulb temperature"
+    ]
+  }
+}

@@ -1,5 +1,8 @@
 # Winter Crop Protection | Member 3
 
+Run the [local five-crop evidence review](agentic-intelligence/intelligence/knowledge_base/FROST.md)
+to inspect real agricultural references, scenario results and missing field approvals.
+
 The [Member 2 worker](agent/) calls the [Member 3 service](agentic-intelligence/intelligence). The service reads a structured snapshot and returns a single proposal or null. It does not change farm records, publish a plan, contact farmers, call an LLM or start AWS resources.
 
 **Readiness** — The software is ready for joint simulation. There are **zero approved field interventions**. Real requests therefore return success with null data. The [evidence register](agentic-intelligence/intelligence/knowledge_base/source-review.json) records why the available bulletin cannot authorize the Jaipur examples. Do not use the demonstration tasks as farming instructions.

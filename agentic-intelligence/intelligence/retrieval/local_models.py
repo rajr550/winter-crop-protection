@@ -16,16 +16,16 @@ FILES = {
 }
 
 
-class LocalModels:
+class LocalEncoder:
     dimensions = 384
     embedding = "Xenova/all-MiniLM-L6-v2@" + FILES["minilm.onnx"]
-    model = "Qwen2.5-1.5B-Instruct-Q4_K_M@" + FILES["qwen.gguf"]
 
     def __init__(self, folder):
         from onnxruntime import InferenceSession, SessionOptions
         from tokenizers import Tokenizer
 
-        for name, expected in FILES.items():
+        for name in ("minilm.onnx", "tokenizer.json"):
+            expected = FILES[name]
             with (folder / name).open("rb") as f:
                 if hashlib.file_digest(f, "sha256").hexdigest() != expected:
                     raise ValueError("Model file integrity check failed for " + name)
@@ -55,6 +55,17 @@ class LocalModels:
             {"input_ids": x, "attention_mask": np.ones_like(x), "token_type_ids": np.zeros_like(x)},
         )[0]
         return hidden[0].mean(axis=0).tolist()
+
+
+class LocalModels(LocalEncoder):
+    model = "Qwen2.5-1.5B-Instruct-Q4_K_M@" + FILES["qwen.gguf"]
+
+    def __init__(self, folder):
+        super().__init__(folder)
+        for name in ("cpu/llama-completion.exe", "qwen.gguf"):
+            with (folder / name).open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != FILES[name]:
+                    raise ValueError("Model file integrity check failed for " + name)
 
     def select(self, system, context, evidence):
         # Constrain syntax and candidate names, but [] is always available. Never force a positive.
