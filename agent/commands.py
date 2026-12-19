@@ -90,6 +90,12 @@ def parse(text):
         return Decision(intent="guidance", topic=match[1])
     if match := re.fullmatch(r"(?:why|explain|क्यों|का)(?: (\d+))?", text):
         return Decision(intent="explain", task_number=int(match[1]) if match[1] else None)
+    # An incident preference can be reset without changing farm inventory.
+    if text in ("avoid pump for now", "अभी पंप का उपयोग न करें", "सध्या पंप वापरू नका"):
+        return Decision(intent="replan", equipment_down="pump")
+    # Hypotheticals are read-only even when they contain a failure phrase.
+    if text in ("अगर पंप खराब हो जाए तो?", "पंप बंद झाला तर?", "what if the pump fails?"):
+        text = "what if pump failed"
     preview = text.startswith(("what if ", "preview "))
     if preview:
         text = re.sub(r"^(what if|preview) ", "", text).removesuffix("?")

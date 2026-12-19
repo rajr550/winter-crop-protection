@@ -360,6 +360,8 @@ def run_demo(f, args):
         chat_loop(f, f.agent.process, show)
     else:
         show(f.agent.process(f.event()))
+        if not f.data["plan"]:
+            raise RuntimeError("No plan returned. Check advisor connectivity and evidence.")
         f.data["plan"]["version"] = 3  # simulate prior S1 revisions from the acceptance sheet
         prompt = f.chat(
             {"en": "pump failed", "hi": "मेरा पानी का पंप खराब हो गया है", "mr": "पंप बंद आहे"}[args.lang]

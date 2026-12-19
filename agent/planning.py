@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID, uuid5
 
 from pydantic import AwareDatetime, Field, StrictBool, TypeAdapter
 
@@ -8,7 +9,17 @@ from .constraints import validate_constraints
 from .contracts import ID, Quantity, Resources, Revision, Write, now, uid
 
 
+class Citation(Write):
+    decision_id: ID
+    release: str = Field(pattern="^[0-9a-f]{64}$")
+    passage: str = Field(pattern="^[0-9a-f]{64}$")
+    rule: str = Field(pattern="^[a-z0-9_-]{1,48}$")
+    version: str = Field(min_length=1, max_length=120)
+    environment: Literal["SIMULATION"]
+
+
 class Evidence(Write):
+    grounding: Citation | None = None
     source: str = Field(min_length=1, max_length=300)
     district: str
     state: str
@@ -63,7 +74,17 @@ def validate(raw, snapshot):
             raise ValueError("ambiguous task priority")
         priorities.add(task.priority)
         identity = task.plot_id, task.action
-        if task.task_id in used or (
+        if snapshot.get("publication"):
+            binding = task.references[0].grounding
+            if not binding or task.task_id != str(
+                uuid5(
+                    UUID(snapshot["publication"]["incident_id"]), f"{task.plot_id}/{binding.rule}"
+                )
+            ):
+                raise ValueError("Unbound work")
+            if task.task_id in used or task.task_id in snapshot["publication"]["retired"]:
+                raise ValueError("Retired task")
+        elif task.task_id in used or (
             (identity in known or task.task_id in prior_ids) and known.get(identity) != task.task_id
         ):
             raise ValueError("duplicate or reassigned task")
@@ -72,8 +93,10 @@ def validate(raw, snapshot):
         used.add(task.task_id)
         known[identity] = task.task_id
         for ref in task.references:
-            if ("SIMULATION" in ref.source.upper()
-                    and snapshot.get("weather", {}).get("source") != "SIMULATION"):
+            if (
+                "SIMULATION" in ref.source.upper()
+                and snapshot.get("weather", {}).get("source") != "SIMULATION"
+            ):
                 raise ValueError("simulation evidence outside test weather")
             if (
                 ref.equipment
@@ -99,7 +122,10 @@ def validate(raw, snapshot):
                     raise ValueError("no pump")
             else:
                 # Match the advisor's decimal quantities even at exact capacity.
-                total[k] = total.get(k, 0) + Decimal(str(v))
+                if k == "workers" and snapshot.get("publication"):
+                    total[k] = max(total.get(k, 0), Decimal(str(v)))
+                else:
+                    total[k] = total.get(k, 0) + Decimal(str(v))
                 if caps.get(k) is None or total[k] > Decimal(str(caps[k])):
                     raise ValueError("over capacity")
     if proposed.estimated_cost_inr and proposed.estimated_cost_inr > caps.get("budget_inr", -1):

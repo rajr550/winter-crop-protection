@@ -111,6 +111,12 @@ def edit(c, user, fid, body, now):
         f=fid,
     )
     if row:
+        if c.get_execution_options().get("grounded_pilot"):
+            query(
+                c,
+                "UPDATE followups SET state='CANCELLED' WHERE incident_id=:i AND state='PENDING'",
+                i=row["incident_id"],
+            )
         query(
             c,
             "UPDATE protection_plans SET status='SUPERSEDED' WHERE incident_id=:i AND status='ACTIVE'",

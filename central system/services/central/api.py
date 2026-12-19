@@ -27,7 +27,7 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.exceptions import HTTPException as HTTPError
 
 from . import domain as d
-from . import plans
+from . import plans, publication
 from . import resources as res
 from .database import one, query
 from .models import Callback, Empty, Farm, Profile, Subscription, Turn
@@ -51,7 +51,16 @@ def app_for(
     *,
     clock=lambda: datetime.now(UTC),
     channels=None,
+    worker_key=None,
 ):
+    from .integration import verify
+
+    if worker_key is not None and (
+        len(worker_key.encode()) < 32
+        or worker_key.encode() == (key if isinstance(key, bytes) else key.encode())
+        or not engine.get_execution_options().get("shared_threads")
+    ):
+        raise ValueError("Install shared threads and use a dedicated worker key")
     incoming = TypeAdapter(Turn | Decision)
     from .gateway import Gateway
 
@@ -64,6 +73,9 @@ def app_for(
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     router = APIRouter(prefix="/api/v1")
+    app.state.gateway = (
+        gateway  # Local pilot drives the real socket outbox in deterministic steps.
+    )
     live = gateway.live
     from collections import deque
 
@@ -106,6 +118,12 @@ def app_for(
                 if (
                     query(c, "SELECT version_num FROM alembic_version").scalar()
                     != "006"
+                ):
+                    raise HTTPException(503)
+                if (
+                    worker_key
+                    and query(c, "SELECT version FROM shared_revision").scalar_one()
+                    != "phase1-001"
                 ):
                     raise HTTPException(503)
                 return response(dict(ready=True))
@@ -186,6 +204,8 @@ def app_for(
                 except HTTPException as exc:
                     if exc.status_code != 401:
                         raise
+            if worker_key is not None:
+                return verify(engine, worker_key, authorization, request, operation)
             try:
                 claims = jwt.decode(
                     authorization.removeprefix("Bearer "),
@@ -325,6 +345,92 @@ def app_for(
             201,
         )
 
+    if engine.get_execution_options().get("grounded_pilot"):
+
+        @router.post("/farms/{farm_id}/monitoring-consent")
+        def consent(
+            request: Request,
+            farm_id: UUID,
+            body: Empty,
+            idempotency_key: UUID = Header(),
+            u=Depends(auth),
+        ):
+            # This explicit pilot opt-in is confined to the synthetic Jaipur feed.
+            def enable(c, _):
+                now = clock()
+                farm = d.require(
+                    one(
+                        c,
+                        """UPDATE farms f SET monitoring=true, review_at=:now
+                    FROM weather_locations w WHERE f.location_id=w.id AND w.provider='SIMULATION'
+                    AND w.area_key='jaipur-demo' AND f.id=:f AND f.farmer_id=:o
+                    RETURNING f.id farm_id,f.location_id,f.monitoring""",
+                        now=now,
+                        f=farm_id,
+                        o=u["id"],
+                    )
+                )
+                query(
+                    c,
+                    "UPDATE weather_locations SET next_check_at=:now WHERE id=:a AND (forecast_id IS NULL OR next_check_at<=:now)",
+                    now=now,
+                    a=farm["location_id"],
+                )
+                return dict(farm_id=farm_id, monitoring=True)
+
+            return write(request, u, idempotency_key, {}, enable)
+
+        @router.delete("/farms/{farm_id}/monitoring-consent")
+        def withdraw(
+            request: Request,
+            farm_id: UUID,
+            idempotency_key: UUID = Header(),
+            u=Depends(auth),
+        ):
+            # Close the monitoring session without announcing an agricultural all-clear.
+            def disable(c, _):
+                d.require(
+                    one(
+                        c,
+                        """UPDATE farms SET monitoring=false,review_at=NULL,
+                    current_assessment=NULL,current_forecast=NULL
+                    WHERE id=:f AND farmer_id=:o RETURNING id""",
+                        f=farm_id,
+                        o=u["id"],
+                    )
+                )
+                query(
+                    c,
+                    """UPDATE incidents SET status='CLOSED',reason='CONSENT_WITHDRAWN',
+                    closed_at=:n WHERE farm_id=:f AND status='OPEN'""",
+                    f=farm_id,
+                    n=clock(),
+                )
+                query(
+                    c,
+                    """UPDATE protection_plans SET status='SUPERSEDED' WHERE status='ACTIVE'
+                    AND incident_id IN (SELECT id FROM incidents WHERE farm_id=:f)""",
+                    f=farm_id,
+                )
+                query(
+                    c,
+                    """UPDATE followups SET state='CANCELLED' WHERE state='PENDING'
+                    AND incident_id IN (SELECT id FROM incidents WHERE farm_id=:f)""",
+                    f=farm_id,
+                )
+                # Fence unsent rows. Already transmitted data cannot be recalled.
+                query(
+                    c,
+                    """UPDATE outbox_events SET state='SKIPPED',lease_token=NULL,
+                    lease_until=NULL,finished_at=now() WHERE state='PENDING' AND farmer_id=:o
+                    AND body->>'incident_id' IN (SELECT id::text FROM incidents WHERE farm_id=:f)""",
+                    o=u["id"],
+                    f=farm_id,
+                )
+                return dict(farm_id=farm_id, monitoring=False)
+
+            return write(request, u, idempotency_key, {}, disable)
+
     @router.get("/farms")
     def farms(u=Depends(auth)):
         with engine.connect() as c:
@@ -372,6 +478,57 @@ def app_for(
             return current
         return d.incident(c, o, "i.farm_id=:f AND i.status='OPEN'", f=f)
 
+    if worker_key:
+        snapshot_scope = scoped("get_advisor_snapshot")
+
+        @app.get("/internal/v1/incidents/{incident_id}/advisor-snapshot")
+        def advisor_snapshot(incident_id: UUID, u=Depends(snapshot_scope)):
+            # Bind the entire planning read to one MVCC snapshot. Balances already
+            # reflect completed consumption, which must never be subtracted twice.
+            with engine.connect().execution_options(
+                isolation_level="REPEATABLE READ"
+            ) as c:
+                row = d.require(d.incident(c, u["id"], "i.id=:i", i=incident_id))
+                current = snapshot(c, u["id"], u["farm"])
+                if row["status"] != "OPEN" or current["incident_id"] != incident_id:
+                    d.conflict()
+                farm_data = d.farm(c, u["id"], u["farm"])
+                profile = query(
+                    c, "SELECT profile FROM farmers WHERE id=:o", o=u["id"]
+                ).scalar_one()
+                location = farm_data.get("location") or profile["location"]
+                return response(
+                    dict(
+                        incident_id=incident_id,
+                        revision=row["revision"],
+                        assessment_id=row["assessment_id"],
+                        farm_id=u["farm"],
+                        plots=farm_data["plots"],
+                        location={k: location.get(k) for k in ("state", "district")},
+                        weather=current["weather"],
+                        risk=current["risk"],
+                        publication=publication.binding(
+                            c, row, plans.latest(c, incident_id), clock()
+                        )
+                        if publication.enabled(c)
+                        else None,
+                        plan=plans.latest(c, incident_id, clock()),
+                        resources=one(
+                            c,
+                            "SELECT * FROM farm_resources WHERE farm_id=:f",
+                            f=u["farm"],
+                        ),
+                        consumption=[
+                            dict(r)
+                            for r in query(
+                                c,
+                                "SELECT task_id,amounts FROM consumption WHERE incident_id=:i ORDER BY task_id",
+                                i=incident_id,
+                            ).mappings()
+                        ],
+                    )
+                )
+
     @router.get("/dashboard")
     def dashboard(farm_id: UUID | None = None, u=Depends(auth)):
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as c:
@@ -393,7 +550,7 @@ def app_for(
                     if weather
                     else None,
                     frost=d.summary(row) if row else None,
-                    active_plan=plans.active(c, row),
+                    active_plan=plans.active(c, row, clock()),
                 )
             )
 
@@ -419,7 +576,7 @@ def app_for(
     def plan(incident_id: UUID, u=Depends(scope_get_current_plan)):
         incident(incident_id, u)
         with engine.connect() as c:
-            return response(plans.latest(c, incident_id))
+            return response(plans.latest(c, incident_id, clock()))
 
     @router.patch("/farms/{farm_id}/resources")
     def patch(
@@ -450,7 +607,9 @@ def app_for(
             u,
             idempotency_key,
             body.model_dump(mode="json"),
-            lambda c, _: plans.publish(c, u["id"], incident_id, body, clock()),
+            lambda c, _: plans.publish(
+                c, u["id"], incident_id, body, clock(), event=u.get("event_id")
+            ),
         )
 
     @router.patch("/tasks/{task_id}")
@@ -687,18 +846,25 @@ def app_for(
                 query(c, "DELETE FROM websocket_connections WHERE id=:id", id=cid)
 
     @app.post("/internal/v1/deliveries")
-    async def callback(body: Callback, authorization: str = Depends(credentials)):
-        try:
-            claims = jwt.decode(
-                authorization.removeprefix("Bearer "),
-                key,
-                algorithms=["HS256"],
-                issuer="local-simulation",
-                audience="s1-worker",
-                options={"require": ["exp", "sub", "incident", "farmer", "operation"]},
-            )
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(401) from exc
+    async def callback(
+        request: Request, body: Callback, authorization: str = Depends(credentials)
+    ):
+        if worker_key is not None:
+            claims = verify(engine, worker_key, authorization, request, "deliver", body)
+        else:
+            try:
+                claims = jwt.decode(
+                    authorization.removeprefix("Bearer "),
+                    key,
+                    algorithms=["HS256"],
+                    issuer="local-simulation",
+                    audience="s1-worker",
+                    options={
+                        "require": ["exp", "sub", "incident", "farmer", "operation"]
+                    },
+                )
+            except jwt.InvalidTokenError as exc:
+                raise HTTPException(401) from exc
         if (
             not authorization.startswith("Bearer ")
             or claims["operation"] != "deliver"
@@ -742,6 +908,26 @@ def app_for(
                     m=frame["message_id"],
                 )
             else:
+                if worker_key is not None:
+                    # A callback is a notification of an already committed frame.
+                    saved = one(
+                        c,
+                        """SELECT body FROM m2_outbox
+                        WHERE id=:d AND farmer=:f""",
+                        d=str(body.delivery_id),
+                        f=str(body.farmer_id),
+                    )
+                    if not saved or json.loads(saved["body"])["type"] != frame["type"]:
+                        d.conflict()
+                    if (
+                        type(body.frame).model_validate_json(saved["body"])
+                        != body.frame
+                    ):
+                        d.conflict()
+                    # Preserve the durable timestamp spelling (+00:00 versus Z).
+                    frame = json.loads(saved["body"])
+                    if frame["type"] not in ("AGENT_MESSAGE", "CONFIRMATION_REQUEST"):
+                        d.conflict()
                 d.save_turn(
                     c, body.farmer_id, frame, claims["incident"], True, now=clock()
                 )
@@ -766,6 +952,13 @@ def app_for(
                     k=frame["message_id"],
                     h=digest(str(body.farmer_id) + frame["message_id"]),
                 ).first()
+            # A callback may have been in flight when monitoring was withdrawn.
+            if publication.enabled(c) and one(
+                c,
+                "SELECT 1 FROM incidents WHERE id=:i AND reason='CONSENT_WITHDRAWN'",
+                i=claims["incident"],
+            ):
+                show = False
         if result and show:
             return response(await gateway.broadcast(body.farmer_id, frame))
         return response(dict(attempted=0, failed=0))

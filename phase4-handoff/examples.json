@@ -1,0 +1,575 @@
+{
+  "simulation": true,
+  "http": {
+    "dashboard": {
+      "success": true,
+      "data": {
+        "farmer_id": "00000000-0000-4000-8000-000000000101",
+        "farm_id": "00000000-0000-4000-8000-6a68b09c6362",
+        "preferred_language": "hi",
+        "weather": {
+          "dew_point_c": 5.6,
+          "temperature_c": 8.5,
+          "wind_speed_kmh": 4.2,
+          "humidity_percent": 82,
+          "cloud_cover_percent": 12,
+          "stale": false,
+          "updated_at": "2026-12-18T12:30:00+00:00",
+          "source": "SIMULATION"
+        },
+        "frost": {
+          "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+          "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+          "assessment_id": "1882989e-c1f8-4c6d-a6ee-c2be7f964092",
+          "revision": 1,
+          "risk": "HIGH",
+          "affected_plots": [
+            "c4b877af-cc2d-4636-97de-982226804fdc"
+          ]
+        },
+        "active_plan": {
+          "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+          "version": 4,
+          "pending_tasks": 1,
+          "completed_tasks": 0
+        }
+      },
+      "error": null
+    },
+    "plan": {
+      "success": true,
+      "data": {
+        "tasks": [
+          {
+            "action": "[परीक्षण] हाथ से जाँच करें",
+            "reason": "#1: पाले का उच्च जोखिम। अधिक जोखिम पहले, बराबरी पर भूखंड आईडी के क्रम में। तैयारी और आने-जाने सहित 15 मिनट रखें।",
+            "status": "PENDING",
+            "plot_id": "c4b877af-cc2d-4636-97de-982226804fdc",
+            "task_id": "0b9eb540-5839-5d2e-98ea-e472d127f2b7",
+            "deadline": "2026-12-18T20:30:00Z",
+            "priority": 1,
+            "references": [
+              {
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "state": "Rajasthan",
+                "action": "[परीक्षण] हाथ से जाँच करें",
+                "source": "SIMULATION ONLY / Tomato / manual",
+                "district": "Jaipur",
+                "reviewed": true,
+                "equipment": [],
+                "grounding": {
+                  "rule": "tomato_manual",
+                  "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+                  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+                  "version": "tomato_manual-general-1",
+                  "decision_id": "d2d631ca-5f88-4a8d-87b9-6d9f8eb11c0a",
+                  "environment": "SIMULATION"
+                },
+                "published": "2020-01-01"
+              }
+            ],
+            "required_resources": {
+              "workers": 1,
+              "budget_inr": 75.0
+            }
+          }
+        ],
+        "status": "ACTIVE",
+        "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+        "version": 4,
+        "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+        "assessment_id": "1882989e-c1f8-4c6d-a6ee-c2be7f964092",
+        "remaining_risks": [
+          "पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।"
+        ],
+        "resource_version": 6,
+        "estimated_cost_inr": 75.0
+      },
+      "error": null
+    },
+    "messages": {
+      "success": true,
+      "data": {
+        "items": [
+          {
+            "seq": 1,
+            "type": "AGENT_MESSAGE",
+            "actions": [],
+            "content": "[परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] पंप की जाँच करें (19/12 02:00 IST)\n   पंप उपलब्ध — हाँ, पानी (लीटर) — 1200, मज़दूर — 1, बजट (₹) — 30, बिजली (घंटे) — 0.6\nअनुमानित खर्च ₹30\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / pump",
+            "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+            "language": "hi",
+            "message_id": "7dc4eed5-aa58-5ad2-b1aa-95764d8d7b00",
+            "references": [
+              {
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "state": "Rajasthan",
+                "action": "[परीक्षण] पंप की जाँच करें",
+                "source": "SIMULATION ONLY / Tomato / pump",
+                "district": "Jaipur",
+                "reviewed": true,
+                "equipment": [
+                  "pump",
+                  "irrigation_line"
+                ],
+                "grounding": {
+                  "rule": "tomato_pump",
+                  "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+                  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+                  "version": "tomato_pump-equipment-1",
+                  "decision_id": "434e6990-9d63-4450-b9fa-c7f3d570a39c",
+                  "environment": "SIMULATION"
+                },
+                "published": "2020-01-01"
+              }
+            ],
+            "plan_version": 1,
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "suggested_replies": []
+          },
+          {
+            "seq": 2,
+            "type": "AGENT_MESSAGE",
+            "actions": [],
+            "content": "[परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] पंप की जाँच करें (19/12 02:00 IST)\n   पंप उपलब्ध — हाँ, पानी (लीटर) — 1200, मज़दूर — 1, बजट (₹) — 30, बिजली (घंटे) — 0.6\nअनुमानित खर्च ₹30\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / pump",
+            "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+            "language": "hi",
+            "message_id": "75df422a-6c89-5436-91ce-2a9af586f065",
+            "references": [
+              {
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "state": "Rajasthan",
+                "action": "[परीक्षण] पंप की जाँच करें",
+                "source": "SIMULATION ONLY / Tomato / pump",
+                "district": "Jaipur",
+                "reviewed": true,
+                "equipment": [
+                  "pump",
+                  "irrigation_line"
+                ],
+                "grounding": {
+                  "rule": "tomato_pump",
+                  "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+                  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+                  "version": "tomato_pump-equipment-1",
+                  "decision_id": "8fec810f-3541-412c-8870-808f5d7676d1",
+                  "environment": "SIMULATION"
+                },
+                "published": "2020-01-01"
+              }
+            ],
+            "plan_version": 2,
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "suggested_replies": []
+          },
+          {
+            "seq": 3,
+            "type": "AGENT_MESSAGE",
+            "actions": [],
+            "content": "[परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] पंप की जाँच करें (19/12 02:00 IST)\n   पंप उपलब्ध — हाँ, पानी (लीटर) — 1200, मज़दूर — 1, बजट (₹) — 30, बिजली (घंटे) — 0.6\nअनुमानित खर्च ₹30\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / pump",
+            "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+            "language": "hi",
+            "message_id": "c16502db-526f-5c37-a316-37a33fb0fc5b",
+            "references": [
+              {
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "state": "Rajasthan",
+                "action": "[परीक्षण] पंप की जाँच करें",
+                "source": "SIMULATION ONLY / Tomato / pump",
+                "district": "Jaipur",
+                "reviewed": true,
+                "equipment": [
+                  "pump",
+                  "irrigation_line"
+                ],
+                "grounding": {
+                  "rule": "tomato_pump",
+                  "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+                  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+                  "version": "tomato_pump-equipment-1",
+                  "decision_id": "7007d560-c2ea-43c9-add7-2ea5a222f12c",
+                  "environment": "SIMULATION"
+                },
+                "published": "2020-01-01"
+              }
+            ],
+            "plan_version": 3,
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "suggested_replies": []
+          },
+          {
+            "type": "USER_MESSAGE",
+            "content": "अगर पंप खराब हो जाए तो?",
+            "language": "hi",
+            "message_id": "a1803d99-8470-4b83-81ff-7a677bd58915",
+            "attachments": [],
+            "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "seq": 4
+          },
+          {
+            "seq": 5,
+            "type": "AGENT_MESSAGE",
+            "actions": [],
+            "content": "केवल अनुमान। कोई बदलाव नहीं हुआ। पंप उपलब्ध — नहीं [परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] हाथ से जाँच करें (19/12 02:00 IST)\n   मज़दूर — 1, बजट (₹) — 75\nअनुमानित खर्च ₹75\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / manual",
+            "plan_id": null,
+            "language": "hi",
+            "message_id": "5c45a6a9-c202-5e02-83a4-f75d93f75631",
+            "references": [
+              {
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "state": "Rajasthan",
+                "action": "[परीक्षण] हाथ से जाँच करें",
+                "source": "SIMULATION ONLY / Tomato / manual",
+                "district": "Jaipur",
+                "reviewed": true,
+                "equipment": [],
+                "grounding": {
+                  "rule": "tomato_manual",
+                  "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+                  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+                  "version": "tomato_manual-general-1",
+                  "decision_id": "7aa962f8-3532-453d-bb08-0a0e90d0b0db",
+                  "environment": "SIMULATION"
+                },
+                "published": "2020-01-01"
+              }
+            ],
+            "plan_version": null,
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "suggested_replies": []
+          },
+          {
+            "type": "USER_MESSAGE",
+            "content": "मेरा पानी का पंप खराब हो गया है",
+            "language": "hi",
+            "message_id": "01166d73-6a86-4504-ba0b-40ffce173499",
+            "attachments": [],
+            "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "seq": 6
+          },
+          {
+            "seq": 7,
+            "type": "CONFIRMATION_REQUEST",
+            "change": {
+              "pump_available": false
+            },
+            "content": "क्या यह बदलाव दर्ज करें? पंप उपलब्ध — नहीं",
+            "expires_at": "2026-12-18T18:15:00+05:30",
+            "message_id": "7973fba0-ae51-5c51-b075-f18bbba7e53e",
+            "confirmation_id": "5e89f95a-03b6-568d-8025-2ccdfb2abcf2",
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "resource_version": 5
+          },
+          {
+            "type": "CONFIRMATION_RESPONSE",
+            "accepted": true,
+            "message_id": "8fff4e31-3df8-4e98-a465-605ba9865896",
+            "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+            "confirmation_id": "5e89f95a-03b6-568d-8025-2ccdfb2abcf2",
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "seq": 8
+          },
+          {
+            "seq": 9,
+            "type": "AGENT_MESSAGE",
+            "actions": [],
+            "content": "पंप उपलब्ध नहीं है। पंप वाला काम हटाया गया है। संसाधन की जानकारी बदल दी गई है। [परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] हाथ से जाँच करें (19/12 02:00 IST)\n   मज़दूर — 1, बजट (₹) — 75\nअनुमानित खर्च ₹75\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / manual",
+            "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+            "language": "hi",
+            "message_id": "9e01790d-0119-5fac-adb6-9094fdacdca9",
+            "references": [
+              {
+                "crop": "Tomato",
+                "stage": "Fruiting",
+                "state": "Rajasthan",
+                "action": "[परीक्षण] हाथ से जाँच करें",
+                "source": "SIMULATION ONLY / Tomato / manual",
+                "district": "Jaipur",
+                "reviewed": true,
+                "equipment": [],
+                "grounding": {
+                  "rule": "tomato_manual",
+                  "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+                  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+                  "version": "tomato_manual-general-1",
+                  "decision_id": "d2d631ca-5f88-4a8d-87b9-6d9f8eb11c0a",
+                  "environment": "SIMULATION"
+                },
+                "published": "2020-01-01"
+              }
+            ],
+            "plan_version": 4,
+            "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+            "suggested_replies": []
+          }
+        ],
+        "next_seq": 9,
+        "has_more": false
+      },
+      "error": null
+    },
+    "notice": {
+      "success": true,
+      "data": {
+        "notification_id": "069c70ea-f905-47b0-8d32-ec1800967357",
+        "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+        "title": "अभ्यास • पाले की चेतावनी",
+        "body": "नई जानकारी देखें।",
+        "created_at": "2026-12-18T12:30:00+00:00",
+        "acknowledged_at": null
+      },
+      "error": null
+    },
+    "no_plan": {
+      "success": true,
+      "data": null,
+      "error": null
+    }
+  },
+  "socket": [
+    {
+      "type": "RISK_UPDATED",
+      "farm_id": "00000000-0000-4000-8000-6a68b09c6362",
+      "revision": 1,
+      "severity": "HIGH",
+      "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+      "assessment_id": "1882989e-c1f8-4c6d-a6ee-c2be7f964092"
+    },
+    {
+      "seq": 1,
+      "type": "AGENT_MESSAGE",
+      "actions": [],
+      "content": "[परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] पंप की जाँच करें (19/12 02:00 IST)\n   पंप उपलब्ध — हाँ, पानी (लीटर) — 1200, मज़दूर — 1, बजट (₹) — 30, बिजली (घंटे) — 0.6\nअनुमानित खर्च ₹30\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / pump",
+      "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+      "language": "hi",
+      "message_id": "7dc4eed5-aa58-5ad2-b1aa-95764d8d7b00",
+      "references": [
+        {
+          "crop": "Tomato",
+          "stage": "Fruiting",
+          "state": "Rajasthan",
+          "action": "[परीक्षण] पंप की जाँच करें",
+          "source": "SIMULATION ONLY / Tomato / pump",
+          "district": "Jaipur",
+          "reviewed": true,
+          "equipment": [
+            "pump",
+            "irrigation_line"
+          ],
+          "grounding": {
+            "rule": "tomato_pump",
+            "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_pump-equipment-1",
+            "decision_id": "434e6990-9d63-4450-b9fa-c7f3d570a39c",
+            "environment": "SIMULATION"
+          },
+          "published": "2020-01-01"
+        }
+      ],
+      "plan_version": 1,
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "suggested_replies": []
+    },
+    {
+      "seq": 2,
+      "type": "AGENT_MESSAGE",
+      "actions": [],
+      "content": "[परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] पंप की जाँच करें (19/12 02:00 IST)\n   पंप उपलब्ध — हाँ, पानी (लीटर) — 1200, मज़दूर — 1, बजट (₹) — 30, बिजली (घंटे) — 0.6\nअनुमानित खर्च ₹30\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / pump",
+      "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+      "language": "hi",
+      "message_id": "75df422a-6c89-5436-91ce-2a9af586f065",
+      "references": [
+        {
+          "crop": "Tomato",
+          "stage": "Fruiting",
+          "state": "Rajasthan",
+          "action": "[परीक्षण] पंप की जाँच करें",
+          "source": "SIMULATION ONLY / Tomato / pump",
+          "district": "Jaipur",
+          "reviewed": true,
+          "equipment": [
+            "pump",
+            "irrigation_line"
+          ],
+          "grounding": {
+            "rule": "tomato_pump",
+            "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_pump-equipment-1",
+            "decision_id": "8fec810f-3541-412c-8870-808f5d7676d1",
+            "environment": "SIMULATION"
+          },
+          "published": "2020-01-01"
+        }
+      ],
+      "plan_version": 2,
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "suggested_replies": []
+    },
+    {
+      "seq": 3,
+      "type": "AGENT_MESSAGE",
+      "actions": [],
+      "content": "[परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] पंप की जाँच करें (19/12 02:00 IST)\n   पंप उपलब्ध — हाँ, पानी (लीटर) — 1200, मज़दूर — 1, बजट (₹) — 30, बिजली (घंटे) — 0.6\nअनुमानित खर्च ₹30\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / pump",
+      "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+      "language": "hi",
+      "message_id": "c16502db-526f-5c37-a316-37a33fb0fc5b",
+      "references": [
+        {
+          "crop": "Tomato",
+          "stage": "Fruiting",
+          "state": "Rajasthan",
+          "action": "[परीक्षण] पंप की जाँच करें",
+          "source": "SIMULATION ONLY / Tomato / pump",
+          "district": "Jaipur",
+          "reviewed": true,
+          "equipment": [
+            "pump",
+            "irrigation_line"
+          ],
+          "grounding": {
+            "rule": "tomato_pump",
+            "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_pump-equipment-1",
+            "decision_id": "7007d560-c2ea-43c9-add7-2ea5a222f12c",
+            "environment": "SIMULATION"
+          },
+          "published": "2020-01-01"
+        }
+      ],
+      "plan_version": 3,
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "suggested_replies": []
+    },
+    {
+      "type": "USER_MESSAGE",
+      "content": "अगर पंप खराब हो जाए तो?",
+      "language": "hi",
+      "message_id": "a1803d99-8470-4b83-81ff-7a677bd58915",
+      "attachments": [],
+      "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "seq": 4
+    },
+    {
+      "seq": 5,
+      "type": "AGENT_MESSAGE",
+      "actions": [],
+      "content": "केवल अनुमान। कोई बदलाव नहीं हुआ। पंप उपलब्ध — नहीं [परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] हाथ से जाँच करें (19/12 02:00 IST)\n   मज़दूर — 1, बजट (₹) — 75\nअनुमानित खर्च ₹75\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / manual",
+      "plan_id": null,
+      "language": "hi",
+      "message_id": "5c45a6a9-c202-5e02-83a4-f75d93f75631",
+      "references": [
+        {
+          "crop": "Tomato",
+          "stage": "Fruiting",
+          "state": "Rajasthan",
+          "action": "[परीक्षण] हाथ से जाँच करें",
+          "source": "SIMULATION ONLY / Tomato / manual",
+          "district": "Jaipur",
+          "reviewed": true,
+          "equipment": [],
+          "grounding": {
+            "rule": "tomato_manual",
+            "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_manual-general-1",
+            "decision_id": "7aa962f8-3532-453d-bb08-0a0e90d0b0db",
+            "environment": "SIMULATION"
+          },
+          "published": "2020-01-01"
+        }
+      ],
+      "plan_version": null,
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "suggested_replies": []
+    },
+    {
+      "type": "USER_MESSAGE",
+      "content": "मेरा पानी का पंप खराब हो गया है",
+      "language": "hi",
+      "message_id": "01166d73-6a86-4504-ba0b-40ffce173499",
+      "attachments": [],
+      "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "seq": 6
+    },
+    {
+      "seq": 7,
+      "type": "CONFIRMATION_REQUEST",
+      "change": {
+        "pump_available": false
+      },
+      "content": "क्या यह बदलाव दर्ज करें? पंप उपलब्ध — नहीं",
+      "expires_at": "2026-12-18T18:15:00+05:30",
+      "message_id": "7973fba0-ae51-5c51-b075-f18bbba7e53e",
+      "confirmation_id": "5e89f95a-03b6-568d-8025-2ccdfb2abcf2",
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "resource_version": 5
+    },
+    {
+      "type": "CONFIRMATION_RESPONSE",
+      "accepted": true,
+      "message_id": "8fff4e31-3df8-4e98-a465-605ba9865896",
+      "incident_id": "c2131087-a5bc-4328-a5b4-86914c8fbab8",
+      "confirmation_id": "5e89f95a-03b6-568d-8025-2ccdfb2abcf2",
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "seq": 8
+    },
+    {
+      "seq": 9,
+      "type": "AGENT_MESSAGE",
+      "actions": [],
+      "content": "पंप उपलब्ध नहीं है। पंप वाला काम हटाया गया है। संसाधन की जानकारी बदल दी गई है। [परीक्षण] पाले का खतरा — अधिक. संभावित शुरुआत — 19/12 02:00 IST. संभावित अंत — 19/12 06:00 IST. बाकी काम\n1. Tomato #804fdc — [परीक्षण] हाथ से जाँच करें (19/12 02:00 IST)\n   मज़दूर — 1, बजट (₹) — 75\nअनुमानित खर्च ₹75\nशेष जोखिम — पाला पड़ने से पहले इसी क्रम में काम पूरा करें। फिर भी नुकसान हो सकता है।\nसलाह के स्रोत — SIMULATION ONLY / Tomato / manual",
+      "plan_id": "d91a7ae1-4d9d-5562-a896-10020bf9f38e",
+      "language": "hi",
+      "message_id": "9e01790d-0119-5fac-adb6-9094fdacdca9",
+      "references": [
+        {
+          "crop": "Tomato",
+          "stage": "Fruiting",
+          "state": "Rajasthan",
+          "action": "[परीक्षण] हाथ से जाँच करें",
+          "source": "SIMULATION ONLY / Tomato / manual",
+          "district": "Jaipur",
+          "reviewed": true,
+          "equipment": [],
+          "grounding": {
+            "rule": "tomato_manual",
+            "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_manual-general-1",
+            "decision_id": "d2d631ca-5f88-4a8d-87b9-6d9f8eb11c0a",
+            "environment": "SIMULATION"
+          },
+          "published": "2020-01-01"
+        }
+      ],
+      "plan_version": 4,
+      "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+      "suggested_replies": []
+    }
+  ],
+  "deep_link": "/incidents/c2131087-a5bc-4328-a5b4-86914c8fbab8",
+  "withdrawal": {
+    "actions": [],
+    "content": "मौसम की चेतावनी समाप्त हो गई है। इसकी योजना अब सक्रिय नहीं है।",
+    "conversation_id": "96e7df7f-58bc-48ba-9bc8-ef9dc057b2db",
+    "language": "hi",
+    "message_id": "11f84be1-b04a-5c4b-8378-2c7a2766fb93",
+    "plan_id": null,
+    "plan_version": null,
+    "references": [],
+    "seq": 13,
+    "suggested_replies": [],
+    "type": "AGENT_MESSAGE"
+  }
+}

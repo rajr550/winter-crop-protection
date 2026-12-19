@@ -28,16 +28,30 @@ def certificate(folder):
     name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "localhost")])
     san = x509.SubjectAlternativeName([x509.DNSName("localhost"),
                                        x509.IPAddress(ipaddress.ip_address("127.0.0.1"))])
-    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+    # Trust only this ephemeral root, never a machine-wide test certificate.
+    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    issuer = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Integration test CA")])
+    root = (x509.CertificateBuilder().subject_name(issuer).issuer_name(issuer)
+            .public_key(ca_key.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now-timedelta(minutes=1)).not_valid_after(now+timedelta(days=1))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+            .add_extension(x509.KeyUsage(False,False,False,False,False,True,True,False,False), True)
+            .sign(ca_key, hashes.SHA256()))
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(issuer)
             .public_key(key.public_key()).serial_number(x509.random_serial_number())
             .not_valid_before(now-timedelta(minutes=1)).not_valid_after(now+timedelta(days=1))
-            .add_extension(san, critical=False).sign(key, hashes.SHA256()))
+            .add_extension(san, critical=False)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), True)
+            .add_extension(x509.ExtendedKeyUsage([x509.oid.ExtendedKeyUsageOID.SERVER_AUTH]), False)
+            .sign(ca_key, hashes.SHA256()))
     pem, private = Path(folder)/"localhost.pem", Path(folder)/"localhost.key"
     pem.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
     private.write_bytes(key.private_bytes(serialization.Encoding.PEM,
                                           serialization.PrivateFormat.PKCS8,
                                           serialization.NoEncryption()))
-    return str(pem), str(private)
+    trust = Path(folder)/"ca.pem"
+    trust.write_bytes(root.public_bytes(serialization.Encoding.PEM))
+    return str(pem), str(private), str(trust)
 
 
 @contextmanager
@@ -64,21 +78,27 @@ def local_server(key, *, simulation):
     app = create_app(key, simulation=simulation)
     root = Path(__file__).resolve().parents[2]
     with TemporaryDirectory(dir=root, prefix=".advisor-tls-") as folder, socket.socket() as sock:
-        pem, private = certificate(folder)
+        pem, private, trust = certificate(folder)
         sock.bind(("127.0.0.1", 0 if simulation else 8443))
         url = f"https://127.0.0.1:{sock.getsockname()[1]}"
         server = uvicorn.Server(uvicorn.Config(app, ssl_certfile=pem, ssl_keyfile=private,
                                                access_log=False, log_level="warning", ws="none"))
-        yield server, sock, url, pem
+        yield server, sock, url, trust
 
 
 @contextmanager
-def simulation_client():
-    """Always bind synthetic evidence to a temporary loopback server and a new key."""
+def simulation_client(*, clock=None, tcp=False):
+    """Use isolated, verified TLS and a new key for each simulation."""
     key = secrets.token_urlsafe(32)
-    with local_server(key, simulation=True) as args:
-        with running_client(*args) as client:
+    if tcp:
+        if clock:
+            raise ValueError("TCP smoke uses wall time")
+        with local_server(key, simulation=True) as args, running_client(*args) as client:
             yield client, key
+        return
+    from .local_tls import verified_client
+    with verified_client(create_app(key, simulation=True, clock=clock)) as (client, _):
+        yield client, key
 
 
 def main():
@@ -86,7 +106,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Run synthetic HTTPS checks and exit")
     args = parser.parse_args()
     if args.check:
-        with simulation_client() as (client, key):
+        with simulation_client(tcp=True) as (client, key):
             for path, mode in ROUTES.items():
                 body = example(datetime.now(timezone.utc))
                 body["mode"] = mode

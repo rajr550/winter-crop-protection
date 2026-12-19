@@ -1,0 +1,14 @@
+{
+  "agent/schema.sql": "3df3278f2f5ebf2ff79cf11090a69d6f09ec921ae0ee43b2a00d2883fd4c076a",
+  "agentic-intelligence/intelligence/retrieval/release.sql": "5c816b08894d24ffd585318f95828b8438a773b8dbf47c0f111e44fdaa7faaa6",
+  "agentic-intelligence/shared/mock_data/rag-review.json": "21eeab241ea946af5f98ea4b2f4b313266c6d5ce3a1a6e3daa3c7e74bdb6159f",
+  "central system/db/migrations/versions/001_registry.py": "f333f99b660d20de68868a5665288ae88e7554ec64cb4e4a0aaa07a72ed09813",
+  "central system/db/migrations/versions/002_monitor.py": "095b91f9350e10cb1fdb2cd8c3c9cbd596019be348f9ac36a0b1aac332741317",
+  "central system/db/migrations/versions/003_review.py": "5d4bd63704c2a0ea290cf06036545077561ed8c2aa67950cf8442bfa47056a07",
+  "central system/db/migrations/versions/004_delivery.py": "e27e51b513b774763d51883bfae1c12a8f32ca935d6ceb589134d6877ba64514",
+  "central system/db/migrations/versions/005_threads.py": "5d73b18f97dde19adb56f7e18d83a4541952ceff24b7cb616bd43fcfb0813751",
+  "central system/db/migrations/versions/006_reminders.py": "80aca378ae23384089b3eb01ea50b5806812d146440566efda23576eb7d7be9e",
+  "central system/services/central/publication.sql": "16503594b4403bdc8ea27fed09e188be4e28c94ba7906b90096705b2437162eb",
+  "central system/services/central/shared.sql": "18ec9351c77e07703276cb06f3921441ec8c1af8d773e2744a4735923fdc1ba5",
+  "requirements-phase2.txt": "ea68d788a721704821b944200d1eb22cccfa3a1b8a6977f4fc7d5e24200e376d"
+}

@@ -3,7 +3,7 @@ from datetime import timedelta
 from pydantic import AwareDatetime, TypeAdapter
 
 from . import constraints, dialogue, planning
-from .contracts import ID, Decision, Event, Resources, now, uid
+from .contracts import ID, Decision, Event, Resources, now, scenario_clock, uid
 from .language import Words
 from .store import sql
 from .tools import Conflict, Router, Unavailable
@@ -37,13 +37,18 @@ def fresh_weather(weather):
 
 
 class Agent:
-    def __init__(self, store, central, router, advisor=None):
+    def __init__(self, store, central, router, advisor=None, *, clock=None):
+        self.clock = clock
         self.store, self.central, self.router, self.advisor = store, central, router, advisor
 
     def process(self, raw):
         e = raw if isinstance(raw, Event) else Event.model_validate(raw)
-        with self.store.lock(e.farmer_id):
-            return Turn(self, e).run()
+        handle = scenario_clock.set(self.clock)
+        try:
+            with self.store.lock(e.farmer_id):
+                return Turn(self, e).run()
+        finally:
+            scenario_clock.reset(handle)
 
 
 class Turn:
@@ -99,7 +104,7 @@ class Turn:
             frame = self.reply(self.w("unavailable"))
         except Conflict:
             self.load()
-            frame = self.reply(self.w("closed") if self.closed else self.w("changed"))
+            frame = None if self.closed else self.reply(self.w("changed"))
         if isinstance(self.agent.router, Router):
             frame = dialogue.personalize(self, frame, self.agent.router)
             if self.choice and frame and frame.get("references") and not self.force:
@@ -113,6 +118,7 @@ class Turn:
             self.close,
             self.new_limits,
             self.pending_limits,
+            clock=self.agent.clock,
         )
 
     def recheck(self, frame):
@@ -209,7 +215,7 @@ class Turn:
             if e.event_type == "FROST_RESOLVED":
                 self.close = True
                 return self.reply(self.w("closed"))
-            return self.reply(self.w("closed")) if self.msg else None
+            return None  # A queued old turn cannot create another terminal reply.
         if e.event_type == "FROST_RESOLVED":
             raise RuntimeError("awaiting closure in central system")
         if self.inc and "revision" in e.payload:
@@ -291,11 +297,27 @@ class Turn:
             and plan["resource_version"] == self.res["version"]
             and plan["status"] == "ACTIVE"
         )
+        evaluation = getattr(self.agent.advisor, "evaluation", False) is True
+        pilot = evaluation and getattr(self.agent.advisor, "publish_grounded", False) is True
+        if pilot and e.event_type == "FOLLOWUP_DUE":
+            # A queued reminder may arrive after a new message, plan, or completion.
+            if (
+                not current
+                or plan["version"] != e.payload.get("plan_version")
+                or not any(
+                    t["task_id"] == e.payload.get("task_id")
+                    and t["status"] == "PENDING"
+                    and date_time(t["deadline"]) > now()
+                    for t in plan["tasks"]
+                )
+            ):
+                return
         missed = constraints.expired(plan)
         if missed:
             self.prefix.append(self.w("overdue"))
         if (
             intent == "auto"
+            and (not evaluation or pilot)
             and current
             and not missed
             and not self.force
@@ -309,9 +331,29 @@ class Turn:
             not current or not any(t["status"] == "PENDING" for t in plan["tasks"])
         ):
             return
-        if intent in ("plan", "explain") and not current:
+        if (
+            intent in ("plan", "explain")
+            and not current
+            and not (evaluation and intent == "explain")
+        ):
             return self.reply(self.w("none"))
-        farm = self.farm()
+        frozen = None
+        if evaluation:
+            if not self.inc:
+                return self.reply(self.w("evidence"))
+            frozen = self.tool("snapshot")
+            if (
+                frozen["assessment_id"] != risk["assessment_id"]
+                or frozen["revision"] != self.inc["revision"]
+                or frozen["resources"] != self.res
+                or frozen["plan"] != plan
+                or frozen["weather"] != weather
+                or frozen["risk"] != risk
+            ):
+                raise Conflict()
+            farm = frozen
+        else:
+            farm = self.farm()
         plots = farm["plots"]
         location = farm.get("location") or self.profile["location"]
         affected = constraints.affected_plots(farm, risk)
@@ -332,6 +374,8 @@ class Turn:
             risk=risk,
             previous_tasks=plan["tasks"] if plan else [],
         )
+        if pilot:
+            snapshot["publication"] = dict(frozen["publication"], event_id=e.event_id)
         if not all(snapshot["location"].values()):
             return self.reply(self.w("evidence"))
         if (
@@ -348,6 +392,7 @@ class Turn:
             return self.reply(self.w("time_up"))
         if (
             current
+            and (not evaluation or pilot)
             and intent not in ("guidance", "preview")
             and not missed
             and (not self.force or self.recover(plan))
@@ -359,6 +404,18 @@ class Turn:
             return self.reply(self.w("request_replan"))
         if not self.agent.advisor:
             return self.reply(self.w("evidence"))
+        if evaluation and intent == "explain":
+            previous = next((m for m in reversed(self.history) if m.get("references")), None)
+            index = (self.choice.task_number or 1) - 1
+            if not previous or not 0 <= index < len(previous["references"]):
+                return self.reply(self.w("which_task"))
+            ref = previous["references"][index]
+            if not ref.get("grounding"):
+                return self.reply(self.w("evidence"))
+            audit = self.agent.advisor.evidence(e, snapshot, ref["grounding"])
+            if audit["status"] != "current":
+                return self.reply("[SIMULATION / HISTORICAL] " + self.w("changed"))
+            return self.reply("[SIMULATION] " + audit["reason"], refs=[ref])
         raw = self.agent.advisor.advise(e, snapshot)
         if raw is None:
             return self.reply(self.w("no_fit") if self.limits or missed else self.w("evidence"))
@@ -379,6 +436,20 @@ class Turn:
             return self.reply(self.w("unknown"))
         if weather_inputs(latest) != weather_inputs(weather):
             raise Conflict()
+        if evaluation:
+            if self.tool("snapshot") != frozen:
+                raise Conflict()
+            if not all(
+                ref.get("grounding") for task in proposal["tasks"] for ref in task["references"]
+            ):
+                return self.reply(self.w("evidence"))
+            for task in raw["tasks"]:
+                ref = task["references"][0]["grounding"]
+                if self.agent.advisor.evidence(e, snapshot, ref, task)["status"] != "current":
+                    return self.reply(self.w("changed"))
+            # Phase 2 remains read-only. Only the isolated pilot permits an automatic PUT.
+            if not pilot:
+                return self.describe(proposal, plots, snapshot, published=False)
         if intent in ("guidance", "preview"):
             return self.describe(proposal, plots, snapshot, published=False)
         if intent != "auto":
@@ -600,6 +671,14 @@ class Turn:
         self.load()
         if self.closed:
             return self.reply(self.w("closed"))
+        if change.get("pump_available") is False:
+            self.prefix.append(
+                {
+                    "en": "Pump unavailable. Pump work is excluded.",
+                    "hi": "पंप उपलब्ध नहीं है। पंप वाला काम हटाया गया है।",
+                    "mr": "पंप उपलब्ध नाही. पंपाचे काम वगळले आहे.",
+                }.get(self.lang, "Pump unavailable.")
+            )
         if bundle and self.inc:
             self.new_limits = self.limits = bundle["limits"]
 
@@ -627,6 +706,12 @@ class Turn:
             e.conversation_id,
         )
         if not row or date_time(row[1]) != date_time(e.payload["due_at"]):
+            return False
+        if getattr(self.agent.advisor, "publish_grounded", False) is True and self.db.row(
+            "SELECT 1 FROM m2_threads WHERE conversation=? AND last_seq<>?",
+            e.conversation_id,
+            row[0],
+        ):
             return False
         if date_time(row[1]) > now():
             raise RuntimeError("early reminder")

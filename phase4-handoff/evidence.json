@@ -1,0 +1,495 @@
+{
+  "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+  "manifest": {
+    "docs": {
+      "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109": {
+        "code": "tomato_pump",
+        "link": "simulation://jaipur/tomato_pump/equipment",
+        "issuer": "Fictional test laboratory",
+        "verdict": "simulation-support",
+        "version": "tomato_pump-equipment-1",
+        "document": "Synthetic exercise 1",
+        "language": "en",
+        "exceptions": [],
+        "supersedes": [],
+        "permissions": "fictional-test-only",
+        "vector_hash": "d58f513a7c12212a4b569fcd4c544aae1dff2948a4c3d88f4cead493d9109a86",
+        "numeric_reviewer": "Synthetic numeric fixture",
+        "contraindications": [],
+        "translation_reviewer": "Synthetic language fixture"
+      },
+      "c01ce59c0116070422b7f4d2720c9603ef14a7e0af4c650989a226533990b4ca": {
+        "code": "tomato_pump",
+        "link": "simulation://jaipur/tomato_pump/water",
+        "issuer": "Fictional test laboratory",
+        "verdict": "simulation-support",
+        "version": "tomato_pump-water-1",
+        "document": "Synthetic exercise 1",
+        "language": "en",
+        "exceptions": [],
+        "supersedes": [],
+        "permissions": "fictional-test-only",
+        "vector_hash": "54a95e4b152c7ead82ce282d3545939c2ee77dbcd28965cb8ea229333c1ea4a9",
+        "numeric_reviewer": "Synthetic numeric fixture",
+        "contraindications": [],
+        "translation_reviewer": "Synthetic language fixture"
+      },
+      "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4": {
+        "code": "tomato_manual",
+        "link": "simulation://jaipur/tomato_manual/general",
+        "issuer": "Fictional test laboratory",
+        "verdict": "simulation-support",
+        "version": "tomato_manual-general-1",
+        "document": "Synthetic exercise 1",
+        "language": "en",
+        "exceptions": [],
+        "supersedes": [],
+        "permissions": "fictional-test-only",
+        "vector_hash": "6e86a2d71987783071c5ab1f52cbbe30040afc273efb218750f2fab68e5c9c75",
+        "numeric_reviewer": "Synthetic numeric fixture",
+        "contraindications": [],
+        "translation_reviewer": "Synthetic language fixture"
+      }
+    },
+    "model": "Xenova/all-MiniLM-L6-v2@afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+    "rules": {
+      "tomato_pump": {
+        "code": "tomato_pump",
+        "crop": "Tomato",
+        "basis": "Fictional rates for contract tests. No field validity.",
+        "max_c": 15.0,
+        "min_c": -5.0,
+        "stage": "Fruiting",
+        "state": "Rajasthan",
+        "title": "Synthetic planner exercise",
+        "action": {
+          "en": "[TEST] Test pump circuit",
+          "hi": "[परीक्षण] पंप की जाँच करें",
+          "mr": "[चाचणी] पंप तपासा"
+        },
+        "source": "SIMULATION ONLY / Tomato / pump",
+        "topics": [
+          "water",
+          "equipment"
+        ],
+        "aliases": [
+          "Check water availability",
+          "पानी की उपलब्धता जाँचें"
+        ],
+        "section": "pump",
+        "variety": null,
+        "workers": 1,
+        "decision": "simulation",
+        "district": "Jaipur",
+        "reviewer": "Fixture only",
+        "equipment": [
+          "pump",
+          "irrigation_line"
+        ],
+        "published": "2020-01-01",
+        "soil_type": null,
+        "reviewed_on": "2020-01-01",
+        "valid_until": "2099-12-31",
+        "inr_per_acre": 10.0,
+        "max_age_days": null,
+        "min_age_days": null,
+        "prerequisites": [],
+        "allowed_signals": [
+          "FROST",
+          "EARLIER_ONSET",
+          "TEMPERATURE_DROP",
+          "FROST_ESCALATED"
+        ],
+        "covers_per_acre": 0.0,
+        "evidence_reason": null,
+        "evidence_sha256": [
+          "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+          "c01ce59c0116070422b7f4d2720c9603ef14a7e0af4c650989a226533990b4ca"
+        ],
+        "litres_per_acre": 400.0,
+        "minutes_per_acre": 4.0,
+        "required_signals": [],
+        "setup_travel_min": 3,
+        "electricity_hours_per_acre": 0.2
+      },
+      "tomato_manual": {
+        "code": "tomato_manual",
+        "crop": "Tomato",
+        "basis": "Fictional rates for contract tests. No field validity.",
+        "max_c": 15.0,
+        "min_c": -5.0,
+        "stage": "Fruiting",
+        "state": "Rajasthan",
+        "title": "Synthetic planner exercise",
+        "action": {
+          "en": "[TEST] Test manual inspection",
+          "hi": "[परीक्षण] हाथ से जाँच करें",
+          "mr": "[चाचणी] हाताने तपासणी करा"
+        },
+        "source": "SIMULATION ONLY / Tomato / manual",
+        "topics": [],
+        "aliases": [],
+        "section": "manual",
+        "variety": null,
+        "workers": 1,
+        "decision": "simulation",
+        "district": "Jaipur",
+        "reviewer": "Fixture only",
+        "equipment": [],
+        "published": "2020-01-01",
+        "soil_type": null,
+        "reviewed_on": "2020-01-01",
+        "valid_until": "2099-12-31",
+        "inr_per_acre": 25.0,
+        "max_age_days": null,
+        "min_age_days": null,
+        "prerequisites": [],
+        "allowed_signals": [
+          "FROST",
+          "EARLIER_ONSET",
+          "TEMPERATURE_DROP",
+          "FROST_ESCALATED"
+        ],
+        "covers_per_acre": 0.0,
+        "evidence_reason": null,
+        "evidence_sha256": [
+          "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4"
+        ],
+        "litres_per_acre": 0.0,
+        "minutes_per_acre": 4.0,
+        "required_signals": [],
+        "setup_travel_min": 3,
+        "electricity_hours_per_acre": 0.0
+      }
+    },
+    "catalogue": "SIMULATION-v1",
+    "generator": "Qwen2.5-1.5B-Instruct-Q4_K_M@6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "dimensions": 384
+  },
+  "model": "Qwen2.5-1.5B-Instruct-Q4_K_M@6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "embedding": "Xenova/all-MiniLM-L6-v2@afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+  "publications": [
+    {
+      "event": "6677cb56-1e80-427e-b514-77a6f24a1372",
+      "decision": "e6b5823f-8c12-475f-be63-fe4c1d90296a",
+      "assessment": "31cdf34c-f654-43d5-ade4-061c1f7ba701",
+      "resources": 6,
+      "version": 1,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "70e3baec-d0b4-51b6-9b32-62b71417d235",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_manual",
+            "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_manual-general-1",
+            "decision_id": "e6b5823f-8c12-475f-be63-fe4c1d90296a",
+            "environment": "SIMULATION"
+          },
+          "passage": "Frost timing exercise. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test manual inspection.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 75.0
+          },
+          "deadline": "2026-12-18T20:30:00Z"
+        }
+      ]
+    },
+    {
+      "event": "4b6456a7-30a2-4db0-b47c-f99295fad595",
+      "decision": "434e6990-9d63-4450-b9fa-c7f3d570a39c",
+      "assessment": "1882989e-c1f8-4c6d-a6ee-c2be7f964092",
+      "resources": 3,
+      "version": 1,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "f6a6334b-11ef-5ac7-b8d3-c3a3041a09dc",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_pump",
+            "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_pump-equipment-1",
+            "decision_id": "434e6990-9d63-4450-b9fa-c7f3d570a39c",
+            "environment": "SIMULATION"
+          },
+          "passage": "Equipment readiness and equipment inspection before frost. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test pump circuit.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 30.0,
+            "water_litres": 1200.0,
+            "pump_available": true,
+            "electricity_hours": 0.6
+          },
+          "deadline": "2026-12-18T20:30:00Z"
+        }
+      ]
+    },
+    {
+      "event": "c3ca220b-01ce-4a54-a5b7-f200bbfc5d6b",
+      "decision": "8fec810f-3541-412c-8870-808f5d7676d1",
+      "assessment": "1882989e-c1f8-4c6d-a6ee-c2be7f964092",
+      "resources": 4,
+      "version": 2,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "f6a6334b-11ef-5ac7-b8d3-c3a3041a09dc",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_pump",
+            "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_pump-equipment-1",
+            "decision_id": "8fec810f-3541-412c-8870-808f5d7676d1",
+            "environment": "SIMULATION"
+          },
+          "passage": "Equipment readiness and equipment inspection before frost. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test pump circuit.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 30.0,
+            "water_litres": 1200.0,
+            "pump_available": true,
+            "electricity_hours": 0.6
+          },
+          "deadline": "2026-12-18T20:30:00Z"
+        }
+      ]
+    },
+    {
+      "event": "1c53862f-0a11-4fc2-8945-fbaea6bd74ae",
+      "decision": "7007d560-c2ea-43c9-add7-2ea5a222f12c",
+      "assessment": "1882989e-c1f8-4c6d-a6ee-c2be7f964092",
+      "resources": 5,
+      "version": 3,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "f6a6334b-11ef-5ac7-b8d3-c3a3041a09dc",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_pump",
+            "passage": "6e0c454c376ed6f3028b3a493fa0e59bc7fd450be7a30074005d0231cb46e109",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_pump-equipment-1",
+            "decision_id": "7007d560-c2ea-43c9-add7-2ea5a222f12c",
+            "environment": "SIMULATION"
+          },
+          "passage": "Equipment readiness and equipment inspection before frost. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test pump circuit.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 30.0,
+            "water_litres": 1200.0,
+            "pump_available": true,
+            "electricity_hours": 0.6
+          },
+          "deadline": "2026-12-18T20:30:00Z"
+        }
+      ]
+    },
+    {
+      "event": "6e0ae1f9-b5fb-4d13-9b6b-aebdb64b4a57",
+      "decision": "d2d631ca-5f88-4a8d-87b9-6d9f8eb11c0a",
+      "assessment": "1882989e-c1f8-4c6d-a6ee-c2be7f964092",
+      "resources": 6,
+      "version": 4,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "0b9eb540-5839-5d2e-98ea-e472d127f2b7",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_manual",
+            "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_manual-general-1",
+            "decision_id": "d2d631ca-5f88-4a8d-87b9-6d9f8eb11c0a",
+            "environment": "SIMULATION"
+          },
+          "passage": "Frost timing exercise. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test manual inspection.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 75.0
+          },
+          "deadline": "2026-12-18T20:30:00Z"
+        }
+      ]
+    },
+    {
+      "event": "075e8a3b-94a8-476f-b206-b6b78b9d5b53",
+      "decision": "3f8ec9df-57b2-4db2-9006-1374b187c3a6",
+      "assessment": "7458f84c-9dac-4e54-90a8-0785d4afce27",
+      "resources": 6,
+      "version": 5,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "0b9eb540-5839-5d2e-98ea-e472d127f2b7",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_manual",
+            "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_manual-general-1",
+            "decision_id": "3f8ec9df-57b2-4db2-9006-1374b187c3a6",
+            "environment": "SIMULATION"
+          },
+          "passage": "Frost timing exercise. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test manual inspection.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 75.0
+          },
+          "deadline": "2026-12-18T19:30:00Z"
+        }
+      ]
+    },
+    {
+      "event": "56a6b205-067a-41b1-8637-6ab344733793",
+      "decision": "02db233a-0259-42dc-ad9c-146a759dbcc1",
+      "assessment": "015a44c9-149a-476f-8790-67456ef6f44b",
+      "resources": 6,
+      "version": 6,
+      "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+      "tasks": [
+        {
+          "task": "0b9eb540-5839-5d2e-98ea-e472d127f2b7",
+          "plot": "c4b877af-cc2d-4636-97de-982226804fdc",
+          "ref": {
+            "rule": "tomato_manual",
+            "passage": "d9255ab2538a42c270d33db6de600cd019af5d8834f06326ee705e5c34ae76a4",
+            "release": "8ecc570a2883967644f4c1defef5bfd506ad3c71bb8bcec72b4675490566be13",
+            "version": "tomato_manual-general-1",
+            "decision_id": "02db233a-0259-42dc-ad9c-146a759dbcc1",
+            "environment": "SIMULATION"
+          },
+          "passage": "Frost timing exercise. SIMULATION. Jaipur, Rajasthan. For Tomato at Fruiting stage in the fictional frost exercise from -5 to 15 C, the supported action is [TEST] Test manual inspection.",
+          "resources": {
+            "workers": 1,
+            "budget_inr": 75.0
+          },
+          "deadline": "2026-12-18T19:30:00Z"
+        }
+      ]
+    }
+  ],
+  "generation_count": 8,
+  "retrieval_seconds": [
+    0.030999999999039574,
+    0.046999999998661224,
+    0.0470000000022992,
+    0.030999999999039574,
+    0.046999999998661224,
+    0.0319999999992433,
+    0.030999999999039574,
+    0.046999999998661224
+  ],
+  "model_seconds": [
+    3.687,
+    4.156,
+    4.266,
+    2.938,
+    2.938,
+    3.062,
+    2.906,
+    2.875
+  ],
+  "outbox_age_seconds": [
+    0.009439,
+    0.224781,
+    0.007643,
+    0.008105,
+    0.007055,
+    0.010362,
+    0.008416,
+    3.380447,
+    0.035524,
+    3.517981,
+    6.917895,
+    7.047516,
+    7.150248
+  ],
+  "queue_age_seconds": [
+    0.003559,
+    0.002962,
+    0.002855,
+    0.00355,
+    0.00342,
+    0.003452,
+    0.003144,
+    0.003457,
+    0.002717,
+    0.002774,
+    0.003667,
+    0.003392,
+    0.003015
+  ],
+  "timeline": [
+    [
+      0,
+      "HIGH",
+      "2026-12-18T20:30:00+00:00",
+      "2026-12-19T00:30:00+00:00"
+    ],
+    [
+      15,
+      "HIGH",
+      "2026-12-18T20:30:00+00:00",
+      "2026-12-19T00:30:00+00:00"
+    ],
+    [
+      30,
+      "HIGH",
+      "2026-12-18T19:30:00+00:00",
+      "2026-12-18T23:30:00+00:00"
+    ],
+    [
+      45,
+      "CRITICAL",
+      "2026-12-18T19:30:00+00:00",
+      "2026-12-18T23:30:00+00:00"
+    ],
+    [
+      165,
+      "UNKNOWN",
+      null,
+      null
+    ],
+    [
+      180,
+      "LOW",
+      null,
+      null
+    ],
+    [
+      240,
+      "HIGH",
+      "2026-12-18T20:30:00+00:00",
+      "2026-12-19T00:30:00+00:00"
+    ]
+  ],
+  "restored": {
+    "ledger_before": 1,
+    "ledger_after": 1,
+    "stale_connections_removed": 3,
+    "pending_socket_recovered": true
+  },
+  "put_statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "last_success": "2026-12-18T16:30:00+00:00",
+  "stale_age_seconds": 7200,
+  "consumers": [
+    7,
+    6
+  ],
+  "budget_flags": []
+}

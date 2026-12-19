@@ -7,6 +7,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 from . import domain as d
+from . import publication
 from .database import one, query
 from .resources import balances
 from .weather import instant
@@ -29,19 +30,33 @@ def amount(v):
     return Decimal(str(v))
 
 
-def latest(c, iid):
+def latest(c, iid, now=None):
     row = one(
         c,
         "SELECT data,status FROM protection_plans WHERE incident_id=:i ORDER BY version DESC LIMIT 1",
         i=iid,
     )
-    return dict(row["data"], status=row["status"]) if row else None
+    if not row:
+        return None
+    plan = dict(row["data"], status=row["status"])
+    # Do not rewrite history when a deadline passes between weather reviews.
+    if (
+        now
+        and publication.enabled(c)
+        and plan["status"] == "ACTIVE"
+        and any(
+            t["status"] == "PENDING" and instant(t["deadline"]) <= now
+            for t in plan["tasks"]
+        )
+    ):
+        plan["status"] = "SUPERSEDED"
+    return plan
 
 
-def active(c, row):
+def active(c, row, now=None):
     if not row or not row["incident_id"]:
         return None
-    plan = latest(c, row["incident_id"])
+    plan = latest(c, row["incident_id"], now)
     if (
         not plan
         or plan["status"] != "ACTIVE"
@@ -143,6 +158,12 @@ def validate(c, row, plan, stock, old, now):
 
 def append(c, owner, plan):
     iid = plan["incident_id"]
+    if publication.enabled(c):
+        query(
+            c,
+            "UPDATE followups SET state='CANCELLED' WHERE incident_id=:i AND state='PENDING'",
+            i=iid,
+        )
     query(
         c,
         "UPDATE protection_plans SET status='SUPERSEDED' WHERE incident_id=:i AND status='ACTIVE'",
@@ -182,14 +203,29 @@ def append(c, owner, plan):
 
 
 def context(c, owner, iid):
+    if publication.enabled(c):
+        # Serialize revocation and ledger changes with approval and publication.
+        query(c, "SELECT pg_advisory_xact_lock_shared(932615)")
+        query(
+            c,
+            "SELECT f.id FROM farms f JOIN incidents i ON f.id=i.farm_id WHERE f.farmer_id=:o AND i.id=:i FOR UPDATE OF f",
+            o=owner,
+            i=iid,
+        )
     row = d.require(d.incident(c, owner, "i.id=:i FOR UPDATE OF i", i=iid))
     if row["status"] != "OPEN":
         d.conflict()
     stock = balances(c, owner, row["farm_id"])
+    if publication.enabled(c):
+        query(
+            c,
+            "SELECT version FROM protection_plans WHERE incident_id=:i ORDER BY version DESC LIMIT 1 FOR UPDATE",
+            i=iid,
+        )
     return row, stock, latest(c, iid)
 
 
-def publish(c, owner, iid, body, now):
+def publish(c, owner, iid, body, now, *, event=None):
     row, stock, old = context(c, owner, iid)
     if (
         body.incident_id != iid
@@ -205,7 +241,10 @@ def publish(c, owner, iid, body, now):
         d.conflict()
     plan = body.model_dump(mode="json")
     plan["version"] = plan.pop("expected_version") + 1
-    validate(c, row, plan, stock["resources"], old, now)
+    if publication.enabled(c):
+        publication.validate(c, owner, row, plan, stock["resources"], old, now, event)
+    else:
+        validate(c, row, plan, stock["resources"], old, now)
     return append(c, owner, plan)
 
 
@@ -234,15 +273,27 @@ def progress(c, owner, tid, body, now):
     if len(matches) != 1:
         d.conflict()
     row, stock, plan = context(c, owner, matches[0])
-    if not active(c, row) or plan["version"] != body.plan_version:
+    if not active(c, row, now) or plan["version"] != body.plan_version:
         d.conflict()
     task = next(t for t in plan["tasks"] if t["task_id"] == str(tid))
     if task["status"] != "PENDING":
         d.conflict()
+    pilot = publication.enabled(c)
+    if pilot:
+        query(
+            c,
+            "INSERT INTO pilot_progress VALUES(:i,:t,:o,:s,:v)",
+            i=matches[0],
+            t=tid,
+            o=owner,
+            s=body.status,
+            v=plan["version"] + 1,
+        )
     task["status"] = body.status
     plan["version"] += 1
     if body.status == "COMPLETED":
-        spec = CATALOG[str(tid)]
+        # The immutable, independently verified task is the spend authority.
+        spec = {"resources": task["required_resources"]} if pilot else CATALOG[str(tid)]
         if "requires" in spec:
             check(
                 any(
@@ -251,7 +302,11 @@ def progress(c, owner, tid, body, now):
                     for t in plan["tasks"]
                 )
             )
-        charges = {k: v for k, v in spec["resources"].items() if k in CONSUMED}
+        charges = {
+            k: v
+            for k, v in spec["resources"].items()
+            if k in CONSUMED or (pilot and k == "protective_cover_acres")
+        }
         query(
             c,
             "INSERT INTO consumption VALUES(:i,:t,:cost,:o,:v)",
@@ -277,6 +332,14 @@ def progress(c, owner, tid, body, now):
         for t in plan["tasks"]
         if t["status"] == "PENDING"
     )
+    if pilot:
+        # Terminal tasks never become available for a second debit. A farmer
+        # can request one explicit replan after reporting infeasibility.
+        if body.status == "INFEASIBLE" or not any(
+            t["status"] == "PENDING" for t in plan["tasks"]
+        ):
+            plan["status"] = "SUPERSEDED"
+        return append(c, owner, plan)
     try:
         validate(c, row, plan, stock["resources"], plan, now)
     except HTTPException:
@@ -302,4 +365,20 @@ def schedule(c, owner, iid, body, now):
     ).scalar()
     if not jid:
         d.conflict()
+    if publication.enabled(c) and body.reason == "TASK_REMINDER":
+        current = latest(c, iid, now)
+        if not current or current["status"] != "ACTIVE":
+            d.conflict()
+        # S2 requests the reminder immediately before committing its durable reply.
+        target = min(
+            (t for t in current["tasks"] if t["status"] == "PENDING"),
+            key=lambda t: t["deadline"],
+        )
+        query(
+            c,
+            "UPDATE followups SET pilot_version=:v,task_id=:t,expected_seq=expected_seq+1 WHERE id=:j",
+            v=current["version"],
+            t=target["task_id"],
+            j=jid,
+        )
     return dict(followup_id=jid)

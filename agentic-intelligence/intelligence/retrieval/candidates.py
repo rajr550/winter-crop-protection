@@ -24,6 +24,16 @@ def normalize(text):
 
 
 def identity(s, plot, rule, now, vocabulary):
+    if s.publication:
+        # Work identity is independent of translation, assessment and plan revision.
+        task = str(uuid5(UUID(s.publication.incident_id), f"{plot.plot_id}/{rule.code}"))
+        if task in s.publication.retired or task in s.expired_task_ids:
+            return
+        for old in [*s.previous_tasks,*s.constraints.excluded_tasks]:
+            if old.task_id == task and (getattr(old,"status",None)!="PENDING"
+                    or not old.deadline or old.deadline<=now):
+                return
+        return task
     action = getattr(rule.action, s.language)
     blocked = set(s.expired_task_ids)
     reuse = None
@@ -84,6 +94,12 @@ def candidates(s, rules, now, codes, temps):
                 return (Decimal(str(rate)) * area).quantize(Decimal(unit), rounding=ROUND_CEILING)
 
             minutes = rule.setup_travel_min + ceil(scale(rule.minutes_per_acre))
+            if s.publication and rule.electricity_hours_per_acre:
+                # Conservative pilot: continuous verified supply through the cutoff.
+                end=min(s.risk.expected_start,s.constraints.finish_by or s.risk.expected_start)
+                if not any(w.start<=now and w.end>=end for w in s.publication.power):
+                    continue
+                minutes=max(minutes,rule.setup_travel_min+ceil(scale(rule.electricity_hours_per_acre)*60))
             usage = (minutes, rule.workers, scale(rule.litres_per_acre),
                      scale(rule.electricity_hours_per_acre), scale(rule.covers_per_acre),
                      scale(rule.inr_per_acre, "0.01"))

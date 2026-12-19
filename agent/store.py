@@ -71,6 +71,8 @@ def accept(c, e, raw):
     ):
         raise PermissionError("message mismatch")
     frame = msg.model_dump(exclude_none=True)
+    if msg.type == "CONFIRMATION_RESPONSE":
+        frame.pop("attachments", None)  # Absent on the strict S1 decision wire shape.
     existing = lookup(c, e, msg.message_id)
     if existing:
         if existing != dict(frame, seq=existing["seq"]):
@@ -91,7 +93,7 @@ def history(c, e, after=0):
 
 
 class Store:
-    def __init__(self, dsn=":memory:"):
+    def __init__(self, dsn=":memory:", *, initialized=False):
         self.pg = dsn.startswith(("postgresql://", "postgres://"))
         if self.pg:
             import psycopg2
@@ -100,7 +102,11 @@ class Store:
             self.row_write("SET statement_timeout = 10000")
         else:
             self.db = sqlite3.connect(dsn, timeout=10)
-        self.init()
+        self.shared = initialized
+        if not initialized:
+            self.init()
+        elif self.row("SELECT version FROM shared_revision") != ("phase1-001",):
+            raise RuntimeError("Unexpected shared schema")
 
     def init(self):
         with self.tx() as c:
@@ -192,7 +198,19 @@ class Store:
                 ).fetchone()
             return json.loads(row[0]) if row else {}
 
-    def commit(self, e, work, frame, lang, follow=None, close=False, limits=None, pending=None):
+    def commit(
+        self,
+        e,
+        work,
+        frame,
+        lang,
+        follow=None,
+        close=False,
+        limits=None,
+        pending=None,
+        *,
+        clock=None,
+    ):
         with self.tx() as c:
             if limits is not None or close:
                 sql(
@@ -208,7 +226,16 @@ class Store:
                     (frame["confirmation_id"], e.conversation_id, encode(pending)),
                 )
             if frame:
-                frame = append(c, e, frame)
+                if self.shared:
+                    # S1 grants only the event-bound append function to this login.
+                    seq = sql(
+                        c,
+                        "SELECT append_worker(?,?,?::jsonb,?)",
+                        (e.event_id, e.conversation_id, encode(frame), clock() if clock else None),
+                    ).fetchone()[0]
+                    frame = dict(frame, seq=seq)
+                else:
+                    frame = append(c, e, frame)
                 sql(
                     c,
                     "INSERT INTO m2_outbox VALUES(?,?,?,?,0)",
