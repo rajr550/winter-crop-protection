@@ -4,6 +4,25 @@ from agent.aws_check import tool_response
 from frontend.hybrid import NovaRouter
 
 
+def test_private_login_checks_user():
+    from unittest.mock import patch
+    import pytest
+    from frontend.hybrid import session
+    from agent.aws_runtime import CloudDisabled
+
+    account = "123456789012"
+    fake = Mock()
+    with patch("agent.aws_trial.env_session", return_value=(fake, account)), patch(
+        "agent.aws_runtime.client"
+    ) as client:
+        identity = client.return_value.get_caller_identity
+        identity.return_value = {"Arn": f"arn:aws:iam::{account}:user/another-user"}
+        with pytest.raises(CloudDisabled):
+            session(private_file=True)
+        identity.return_value = {"Arn": f"arn:aws:iam::{account}:user/winter-crop-agent"}
+        assert session(private_file=True) == (fake, account)
+
+
 def test_bedrock_bounded_and_private():
     runtime = Mock()
     response = tool_response("route_turn", {"intent": "weather"}, 1)

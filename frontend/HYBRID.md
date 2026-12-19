@@ -13,6 +13,8 @@ $aws = "$HOME\AppData\Local\WinterCrop\aws-tools\cli\Amazon\AWSCLIV2\aws.exe"
 .\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py --aws-hybrid --models
 ~~~
 
+Alternatively, use the private file at `%LOCALAPPDATA%\WinterCrop\private\trial.env` with CROP_AWS_ACCOUNT_ID, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and optional AWS_SESSION_TOKEN. Use one unquoted NAME=value per line. Keep it outside the project. Run `.\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py --aws-hybrid --models --private-env` instead of the browser login commands. This checks the account and IAM user before creating queues. Remove the key after testing.
+
 Wait for http://127.0.0.1:4175/ and use that address. Ports 4173 and 4174 remain offline modes. The optional --models flag enables local advisor selection with the verified MiniLM and Qwen files. Without it, the advisor uses the test selector.
 
 - Mumbai SQS receives synthetic event envelopes using two unique crop-trial FIFO queues. The worker verifies the stored receipt. The secondary queue is for failed events. Both use SQS managed encryption and 10 minute retention.

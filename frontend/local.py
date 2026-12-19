@@ -230,7 +230,7 @@ if __name__ == "__main__":
         if LIVE:
             from hybrid import connect
 
-            router, binding = stack.enter_context(connect())
+            router, binding = stack.enter_context(connect(private_file="--private-env" in sys.argv))
         else:
             router = FarmRouter(verified_chat_model())
         p = stack.enter_context(Joint().running(models, queue_binding=binding))

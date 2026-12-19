@@ -36,11 +36,22 @@ class NovaRouter:
         return result
 
 
-def session():
+def session(*, private_file=False):
     import boto3
     import botocore.session
 
     cfg = botocore.session.get_session().full_config["profiles"]
+    if private_file:
+        from agent.aws_trial import env_session
+        from agent.aws_runtime import client
+
+        s, account = env_session("local")
+        identity = client(s, "sts").get_caller_identity()
+        if not re.fullmatch(
+            rf"arn:aws:iam::{account}:user/(?:.*/)?winter-crop-agent", identity["Arn"]
+        ):
+            raise CloudDisabled("Expected the winter-crop-agent IAM user.")
+        return s, account
     arn = cfg.get("crop-hybrid", {}).get("login_session", "")
     match = re.fullmatch(r"arn:aws:iam::([0-9]{12}):user/(?:.*/)?winter-crop-agent", arn)
     if not match:
@@ -57,10 +68,10 @@ def session():
 
 
 @contextmanager
-def connect():
+def connect(*, private_file=False):
     from botocore.config import Config
 
-    s, account = session()
+    s, account = session(private_file=private_file)
     runtime = s.client(
         "bedrock-runtime",
         region_name=REGION,
