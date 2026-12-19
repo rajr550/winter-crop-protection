@@ -46,7 +46,7 @@ class Gateway:
                 c,
                 """SELECT i.revision,p.version FROM incidents i JOIN farms f ON f.id=i.farm_id
                 LEFT JOIN protection_plans p ON p.incident_id=i.id AND p.version=(SELECT max(version) FROM protection_plans WHERE incident_id=i.id)
-                WHERE i.id=:i AND f.farmer_id=:o""",
+                WHERE i.id=:i AND f.farmer_id=:o AND i.reason IS DISTINCT FROM 'CONSENT_WITHDRAWN'""",
                 i=body["incident_id"],
                 o=row["farmer_id"],
             )
@@ -65,10 +65,15 @@ class Gateway:
         self.loop = asyncio.get_running_loop()
         stop = asyncio.Event()
         jobs = []
-        if self.channels is not None:
+        # The deterministic pilot also owns a single registry after a restore.
+        if self.channels is not None or self.engine.get_execution_options().get(
+            "grounded_pilot"
+        ):
             with self.engine.begin() as c:
                 # This server owns the single pilot connection registry.
                 query(c, "DELETE FROM websocket_connections")
+
+        if self.channels is not None:
 
             async def due():
                 while not stop.is_set():

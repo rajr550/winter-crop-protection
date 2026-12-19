@@ -71,7 +71,10 @@ class Task(Write):
     action: str
     status: Literal["PENDING", "COMPLETED", "INFEASIBLE"]
     deadline: AwareDatetime
-    required_resources: dict[str, Amount | StrictBool]
+    # Workers must round-trip as an integer for the strict S2A validator.
+    required_resources: dict[
+        str, Annotated[StrictInt, Field(ge=0)] | Amount | StrictBool
+    ]
     reason: str
     references: list
 

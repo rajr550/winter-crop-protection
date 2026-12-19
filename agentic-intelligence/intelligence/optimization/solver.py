@@ -10,7 +10,7 @@ class SearchLimit(Exception):
     pass
 
 
-def solve(groups, stock, minutes, price):
+def solve(groups, stock, minutes, price, *, serial=False):
     # Unknown capacities allow only tasks that consume none of that resource.
     caps = (minutes, *(Decimal(str(getattr(stock, k) or 0)) for k in FIELDS))
     threshold = Decimal(str(price)) if price is not None else None
@@ -31,6 +31,9 @@ def solve(groups, stock, minutes, price):
             rest = tuple(a-b for a, b in zip(left, item.usage))
             if min(rest) < 0 or (threshold is not None and caps[-1]-rest[-1] >= threshold):
                 continue
+            if serial:
+                # A completed interval releases its workers, never its materials.
+                rest=(rest[0],left[1],*rest[2:])
             child, tail = best(i+1, rest, slots-1)
             rank = list(child)
             rank[LEVELS.index(item.level)] += 1

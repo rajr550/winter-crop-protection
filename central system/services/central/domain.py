@@ -67,6 +67,9 @@ def register(c, owner, data, profile, *, seed=None):
         l=loc,
     ).scalar_one()
     fid = uuid4() if not seed else UUID(seed["farm_id"])
+    if not seed and c.get_execution_options().get("grounded_pilot"):
+        # Never route a real identifier to the isolated evaluation advisor.
+        fid = UUID("00000000-0000-4000-8000-" + fid.hex[-12:])
     query(
         c,
         "INSERT INTO farms VALUES(:f,:o,:a,:l,:n,:opt)",
@@ -270,6 +273,9 @@ def notify(c, owner, row, kind, payload, now):
             if severity == "UNKNOWN"
             else "Open the latest update."
         )
+    if preferred == "mr":
+        # Explicitly labelled until an agricultural Marathi reviewer signs off.
+        title = "[English fallback] " + title
     query(
         c,
         "INSERT INTO notifications(id,farmer_id,incident_id,revision,language,title,body,created_at) VALUES(:n,:o,:i,:rev,:lang,:t,:b,:now)",
@@ -332,6 +338,17 @@ def save_turn(c, owner, frame, iid, agent=False, now=None):
         return old["seq"], False
     if row["status"] != "OPEN":
         conflict()
+    if c.get_execution_options().get("shared_threads"):
+        from .integration import accept
+
+        if agent:
+            conflict()  # Callback may only replay a durable worker frame.
+        confirmation(c, owner, row, frame, now)
+        seq = accept(c, owner, row, frame)
+        enqueue(
+            c, owner, row, "USER_MESSAGE", dict(message_id=frame["message_id"]), now
+        )
+        return seq, True
     seq = query(
         c,
         "UPDATE conversations SET next_seq=next_seq+1 WHERE id=:t RETURNING next_seq-1",

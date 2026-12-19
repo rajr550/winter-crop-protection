@@ -48,16 +48,36 @@ def retry_delay(value, attempt):
 
 def advisor_payload(snapshot):
     """Keep central-only metadata and historical notes out of the signed request."""
+
     def pick(record, *keys):
         return {key: record[key] for key in keys if key in record}
 
-    body = pick(snapshot, "mode", "preview", "constraints", "expired_task_ids",
-                "change_codes", "topic", "language", "plots", "location")
-    body["resources"] = pick(snapshot["resources"], "farm_id", "version", "resources",
-                             "additional_constraints")
+    body = pick(
+        snapshot,
+        "mode",
+        "publication",
+        "preview",
+        "constraints",
+        "expired_task_ids",
+        "change_codes",
+        "topic",
+        "language",
+        "plots",
+        "location",
+    )
+    body["resources"] = pick(
+        snapshot["resources"], "farm_id", "version", "resources", "additional_constraints"
+    )
     signals = ("farm_id", "hazards", "change_codes")
-    risk = pick(snapshot["risk"], *signals, "assessment_id", "severity", "hazard_type",
-                "expected_start", "expected_end")
+    risk = pick(
+        snapshot["risk"],
+        *signals,
+        "assessment_id",
+        "severity",
+        "hazard_type",
+        "expected_start",
+        "expected_end",
+    )
     risk["plot_assessments"] = [
         pick(row, "plot_id", "risk_level") for row in snapshot["risk"]["plot_assessments"]
     ]
@@ -78,7 +98,20 @@ def advisor_payload(snapshot):
 
 
 class Service:
-    def __init__(self, url, secret, audience="central", client=None):
+    def __init__(
+        self,
+        url,
+        secret,
+        audience="central",
+        client=None,
+        *,
+        evaluation=False,
+        publish_grounded=False,
+    ):
+        if publish_grounded and (not evaluation or audience != "advisor"):
+            raise ValueError("Pilot publication requires the evaluation advisor")
+        self.publish_grounded = publish_grounded
+        self.evaluation = evaluation
         parsed = httpx.URL(url)
         if (
             parsed.scheme != "https"
@@ -132,6 +165,10 @@ class Service:
         farm = "/api/v1/farms/" + e.farm_id
         inc = "/api/v1/incidents/" + str(e.incident_id)
         routes = {
+            "snapshot": (
+                "GET",
+                "/internal/v1/incidents/" + str(e.incident_id) + "/advisor-snapshot",
+            ),
             "profile": ("GET", "/api/v1/farmers/me"),
             "farm": ("GET", farm),
             "weather": ("GET", farm + "/weather"),
@@ -165,6 +202,17 @@ class Service:
             dict(delivery_id=delivery, farmer_id=farmer, frame=frame),
             delivery,
         )
+
+    def evidence(self, e, snapshot, citation, task=None):
+        path = "/internal/v1/evidence"
+        payload = dict(snapshot=advisor_payload(snapshot), citation=citation, task=task)
+        key = uid(e.event_id, path + hashlib.sha256(encode(payload).encode()).hexdigest())
+        try:
+            return self.call(
+                "POST", path, dict(sub="crop-agent-v1", farm_id=e.farm_id), payload, key
+            )
+        except (httpx.HTTPError, Conflict, Retryable, ValueError, KeyError, TypeError) as exc:
+            raise Unavailable() from exc
 
     def advise(self, e, data):
         try:

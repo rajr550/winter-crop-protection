@@ -1,8 +1,64 @@
 {
   "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "release": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Release",
+          "type": "string"
+        },
+        "passage": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Passage",
+          "type": "string"
+        },
+        "rule": {
+          "pattern": "^[a-z0-9_-]{1,48}$",
+          "title": "Rule",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "environment": {
+          "const": "SIMULATION",
+          "title": "Environment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "release",
+        "passage",
+        "rule",
+        "version",
+        "environment"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
     "Evidence": {
       "additionalProperties": false,
       "properties": {
+        "grounding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Citation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "source": {
           "maxLength": 300,
           "minLength": 1,

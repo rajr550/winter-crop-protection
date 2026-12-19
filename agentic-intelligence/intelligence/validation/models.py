@@ -124,7 +124,29 @@ class Limits(Closed):
         return self
 
 
+class PowerWindow(Closed):
+    start: AwareDatetime
+    end: AwareDatetime
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.start >= self.end:
+            raise ValueError("Empty supply interval")
+        return self
+
+
+class Publication(Closed):
+    """Optional v1 extension. S1 rechecks every value against its own records."""
+    protocol: Literal["pilot-1"]
+    event_id: ID
+    incident_id: ID
+    expected_version: Count
+    power: list[PowerWindow]
+    retired: list[ID]
+
+
 class Snapshot(Closed):
+    publication: Publication | None = None
     mode: Literal["guidance", "plan"]
     language: Literal["en", "hi", "mr"]
     preview: StrictBool = False

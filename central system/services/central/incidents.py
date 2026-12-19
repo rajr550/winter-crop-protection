@@ -186,6 +186,15 @@ def reminders(engine, now, limit=50):
                 and row["risk"]["severity"] in SEVERE
                 and job["expected_seq"] in (None, job["next_seq"])
             )
+            if job.get("pilot_version") is not None:
+                valid = valid and bool(
+                    one(
+                        c,
+                        "SELECT 1 FROM protection_plans WHERE incident_id=:i AND status='ACTIVE' AND version=:v",
+                        i=job["incident_id"],
+                        v=job["pilot_version"],
+                    )
+                )
             if job["task_id"]:
                 valid = valid and bool(
                     one(
@@ -202,7 +211,18 @@ def reminders(engine, now, limit=50):
                     owner,
                     row,
                     "FOLLOWUP_DUE",
-                    dict(followup_id=str(jid), due_at=job["due_at"].isoformat()),
+                    dict(
+                        followup_id=str(jid),
+                        due_at=job["due_at"].isoformat(),
+                        **(
+                            dict(
+                                plan_version=job["pilot_version"],
+                                task_id=str(job["task_id"]),
+                            )
+                            if job.get("pilot_version") is not None
+                            else {}
+                        ),
+                    ),
                     now,
                 )
             query(

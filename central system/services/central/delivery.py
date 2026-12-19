@@ -82,7 +82,12 @@ def subscription(engine, row):
         JOIN notifications n ON n.farmer_id=s.farmer_id JOIN incidents i ON i.id=n.incident_id
         JOIN farms f ON f.id=i.farm_id AND f.farmer_id=s.farmer_id
         WHERE s.id=:s AND s.enabled AND s.farmer_id=:o AND n.id=:n AND i.id=:i
-        AND i.revision=:r AND n.revision=i.revision AND f.monitoring AND n.acknowledged_at IS NULL""",
+        AND i.revision=:r AND n.revision=i.revision AND f.monitoring AND n.acknowledged_at IS NULL
+        -- An old withdrawal must never arrive as the current warning during a new threat.
+        AND i.reason IS DISTINCT FROM 'CONSENT_WITHDRAWN'
+        AND NOT EXISTS (SELECT 1 FROM incidents newer WHERE newer.farm_id=i.farm_id
+            AND newer.hazard=i.hazard AND newer.id<>i.id
+            AND (newer.opened_at>i.opened_at OR (i.status='CLOSED' AND newer.status='OPEN')))""",
             s=row["target"],
             o=row["farmer_id"],
             n=row["body"]["notification_id"],

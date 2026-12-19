@@ -12,3 +12,10 @@ __pycache__/
 *.key
 *.pem
 .pytest_cache/
+.phase1-runs/
+.phase2-models/
+.phase2-runs/
+
+.phase3-runs/
+
+.phase4-runs/

@@ -1,3 +1,4 @@
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID, uuid5
@@ -21,8 +22,13 @@ def canonical(value):
     return value
 
 
+# Only worker domain decisions use scenario time. JWTs and leases stay real.
+scenario_clock = ContextVar("scenario_clock", default=None)
+
+
 def now():
-    return datetime.now(timezone.utc)
+    clock = scenario_clock.get()
+    return clock() if clock else datetime.now(timezone.utc)
 
 
 def uid(seed, name):
@@ -158,7 +164,7 @@ class Decision(Write):
     feedback: Literal["failed", "rejected", "infeasible", "missed"] | None = None
     task_number: Revision | None = None
     equipment_down: (
-        Literal["sprayer", "tractor", "heater", "generator", "irrigation_line"] | None
+        Literal["sprayer", "tractor", "heater", "generator", "irrigation_line", "pump"] | None
     ) = None
 
     @model_validator(mode="after")
