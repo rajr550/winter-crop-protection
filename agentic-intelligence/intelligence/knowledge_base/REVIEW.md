@@ -1,5 +1,8 @@
 # Field evidence review
 
+See the [five-crop evidence register and review results](FROST.md) for the separate
+research catalogue. Its content hash records a documentary check only.
+
 ## Current decision
 
 The [IMD Meteorological Centre Jaipur bulletin of 25 December 2025](https://mausam.imd.gov.in/Forecast/mcmarq/mcmarq_data/Impact_Based_Forecast_25.12.2025.pdf#page=2) covers **Sikar** in section 1. The issuing office's city does not establish district applicability. Its cold-wave table discusses wheat at tillering and young vegetable plants including tomato. The supplied Jaipur examples concern wheat seedlings and fruiting tomatoes. The bulletin also predates these incidents. The [recorded review](source-review.json) excludes it from operational use.

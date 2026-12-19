@@ -1,0 +1,414 @@
+[
+  {
+    "id": "tomato-cups",
+    "crop": "tomato",
+    "stages": ["transplant"],
+    "source": "nc",
+    "phase": "before",
+    "claim": "Consider individual waxed paper cups over small field transplants.",
+    "timing": "Overnight only. Monitor and remove before heat builds.",
+    "resources": ["waxed_cups", "labour", "monitoring"],
+    "caution": "Check fit and removal capacity. Unsuitable for larger plants or unverified freeze severity."
+  },
+  {
+    "id": "tomato-foliage",
+    "crop": "tomato",
+    "stages": [
+      "seedling",
+      "transplant",
+      "vegetative",
+      "fruiting"
+    ],
+    "source": "nc",
+    "phase": "reference",
+    "claim": "Exposed foliage can be injured around frost.",
+    "timing": "Overnight cold period",
+    "resources": [],
+    "caution": "General frost band only. No lethal temperature or tuber injury prediction.",
+    "temperature": {
+      "kind": "foliage_band",
+      "unit": "F",
+      "values": [
+        31,
+        33
+      ]
+    }
+  },
+  {
+    "id": "tomato-cover",
+    "context": ["pau"],
+    "crop": "tomato",
+    "stages": [
+      "seedling",
+      "transplant",
+      "vegetative",
+      "fruiting"
+    ],
+    "source": "nc",
+    "phase": "before",
+    "claim": "Consider a row cover for a manageable patch of exposed foliage.",
+    "timing": "Fit before overnight frost. Monitor underneath and remove before overheating.",
+    "resources": [
+      "cover",
+      "labour",
+      "monitoring"
+    ],
+    "caution": "Confirm fabric rating and complete coverage. No guaranteed protection in a hard freeze."
+  },
+  {
+    "id": "potato-foliage",
+    "crop": "potato",
+    "stages": [
+      "emerged",
+      "vegetative",
+      "flowering"
+    ],
+    "source": "nc",
+    "phase": "reference",
+    "claim": "Exposed foliage can be injured around frost.",
+    "timing": "Overnight cold period",
+    "resources": [],
+    "caution": "General frost band only. No lethal temperature or tuber injury prediction.",
+    "temperature": {
+      "kind": "foliage_band",
+      "unit": "F",
+      "values": [
+        31,
+        33
+      ]
+    }
+  },
+  {
+    "id": "potato-cover",
+    "context": ["pau"],
+    "crop": "potato",
+    "stages": [
+      "emerged",
+      "vegetative",
+      "flowering"
+    ],
+    "source": "nc",
+    "phase": "before",
+    "claim": "Consider a row cover for a manageable patch of exposed foliage.",
+    "timing": "Fit before overnight frost. Monitor underneath and remove before overheating.",
+    "resources": [
+      "cover",
+      "labour",
+      "monitoring"
+    ],
+    "caution": "Confirm fabric rating and complete coverage. No guaranteed protection in a hard freeze."
+  },
+  {
+    "id": "wheat-tillering",
+    "crop": "wheat",
+    "stages": [
+      "tillering"
+    ],
+    "source": "ks",
+    "phase": "reference",
+    "claim": "Approximate spring freeze injury benchmark for tillering.",
+    "timing": "Two hours of exposure",
+    "resources": [],
+    "caution": "A forecast minimum alone cannot establish sustained exposure. Check local variety and crop temperature.",
+    "temperature": {
+      "kind": "injury",
+      "unit": "F",
+      "values": [
+        12
+      ],
+      "minutes": 120
+    }
+  },
+  {
+    "id": "wheat-jointing",
+    "crop": "wheat",
+    "stages": [
+      "jointing"
+    ],
+    "source": "ks",
+    "phase": "reference",
+    "claim": "Approximate spring freeze injury benchmark for jointing.",
+    "timing": "Two hours of exposure",
+    "resources": [],
+    "caution": "A forecast minimum alone cannot establish sustained exposure. Check local variety and crop temperature.",
+    "temperature": {
+      "kind": "injury",
+      "unit": "F",
+      "values": [
+        24
+      ],
+      "minutes": 120
+    }
+  },
+  {
+    "id": "wheat-heading",
+    "crop": "wheat",
+    "stages": [
+      "heading"
+    ],
+    "source": "ks",
+    "phase": "reference",
+    "claim": "Approximate spring freeze injury benchmark for heading.",
+    "timing": "Two hours of exposure",
+    "resources": [],
+    "caution": "A forecast minimum alone cannot establish sustained exposure. Check local variety and crop temperature.",
+    "temperature": {
+      "kind": "injury",
+      "unit": "F",
+      "values": [
+        30
+      ],
+      "minutes": 120
+    }
+  },
+  {
+    "id": "wheat-flowering",
+    "crop": "wheat",
+    "stages": [
+      "flowering"
+    ],
+    "source": "ks",
+    "phase": "reference",
+    "claim": "Approximate spring freeze injury benchmark for flowering.",
+    "timing": "Two hours of exposure",
+    "resources": [],
+    "caution": "A forecast minimum alone cannot establish sustained exposure. Check local variety and crop temperature.",
+    "temperature": {
+      "kind": "injury",
+      "unit": "F",
+      "values": [
+        30
+      ],
+      "minutes": 120
+    }
+  },
+  {
+    "id": "wheat-scout",
+    "crop": "wheat",
+    "stages": [
+      "jointing",
+      "heading",
+      "flowering"
+    ],
+    "source": "vt",
+    "phase": "after",
+    "claim": "Review a multi-site inspection of large stems for browning or water-soaked developing heads.",
+    "timing": "Three to five days after subfreezing exposure",
+    "resources": [
+      "labour"
+    ],
+    "caution": "Check the actual stage and inspect split stems before attributing injury."
+  },
+  {
+    "id": "mustard-sensitivity",
+    "crop": "mustard",
+    "stages": [
+      "flowering",
+      "siliqua formation"
+    ],
+    "source": "icar",
+    "phase": "reference",
+    "claim": "Freezing sensitivity differs by genetic material. Seed development is a damage indicator.",
+    "timing": "Breeding and susceptibility review",
+    "resources": [],
+    "caution": "Freezing cabinet screening is unsuitable as a field threshold. Stage selection follows the separate Sikar record."
+  },
+  {
+    "id": "mustard-sikar",
+    "crop": "mustard",
+    "stages": [
+      "flowering",
+      "siliqua formation"
+    ],
+    "source": "imd",
+    "phase": "historical",
+    "claim": "The bulletin includes light irrigation for this cold-wave stage.",
+    "timing": "December 2025 warning only",
+    "resources": [
+      "water",
+      "irrigation"
+    ],
+    "caution": "Expired Sikar advisory. No current district authorization. Chemical measures excluded."
+  },
+  {
+    "id": "wheat-sikar",
+    "crop": "wheat",
+    "stages": [
+      "tillering"
+    ],
+    "source": "imd",
+    "phase": "historical",
+    "claim": "The bulletin includes light irrigation for this cold-wave stage.",
+    "timing": "December 2025 warning only",
+    "resources": [
+      "water",
+      "irrigation"
+    ],
+    "caution": "Expired Sikar advisory. No current district authorization. Chemical measures excluded."
+  },
+  {
+    "id": "tomato-sikar",
+    "crop": "tomato",
+    "stages": [
+      "seedling",
+      "transplant"
+    ],
+    "source": "imd",
+    "phase": "historical",
+    "claim": "The bulletin discusses shelter for new plants using local thatch or bags.",
+    "timing": "December 2025 warning only",
+    "resources": [
+      "cover"
+    ],
+    "caution": "Expired Sikar advisory. No current district authorization. Chemical measures excluded."
+  },
+  {
+    "id": "mustard-irrigation",
+    "crop": "mustard",
+    "stages": [
+      "flowering",
+      "siliqua formation"
+    ],
+    "source": "cold",
+    "phase": "before",
+    "claim": "Assess whether a light evening irrigation option is locally suitable.",
+    "timing": "Evening before cold injury risk",
+    "resources": [
+      "water",
+      "irrigation",
+      "labour",
+      "drainage"
+    ],
+    "caution": "General IMD guidance. Stage context comes only from the archived Sikar table. Local water rate, soil moisture and timing need confirmation. No overhead sprinkler instructions.",
+    "context": [
+      "imd"
+    ]
+  },
+  {
+    "id": "wheat-irrigation",
+    "crop": "wheat",
+    "stages": [
+      "tillering"
+    ],
+    "source": "cold",
+    "phase": "before",
+    "claim": "Assess whether a light evening irrigation option is locally suitable.",
+    "timing": "Evening before cold injury risk",
+    "resources": [
+      "water",
+      "irrigation",
+      "labour",
+      "drainage"
+    ],
+    "caution": "General IMD guidance. Stage context comes only from the archived Sikar table. Local water rate, soil moisture and timing need confirmation. No overhead sprinkler instructions.",
+    "context": [
+      "imd"
+    ]
+  },
+  {
+    "id": "grapes-bud-burst",
+    "crop": "grapes",
+    "stages": [
+      "bud burst"
+    ],
+    "source": "fao",
+    "phase": "reference",
+    "claim": "Concord tissue injury estimates at 10% and 90% kill, respectively.",
+    "timing": "30 minutes of exposure",
+    "resources": [],
+    "caution": "Do not generalize to another cultivar or infer observed damage from air minima.",
+    "cultivar": "concord",
+    "temperature": {
+      "kind": "kill_10_90",
+      "unit": "C",
+      "values": [
+        -3.9,
+        -8.9
+      ],
+      "minutes": 30
+    }
+  },
+  {
+    "id": "grapes-first-leaf",
+    "crop": "grapes",
+    "stages": [
+      "first leaf"
+    ],
+    "source": "fao",
+    "phase": "reference",
+    "claim": "Concord tissue injury estimates at 10% and 90% kill, respectively.",
+    "timing": "30 minutes of exposure",
+    "resources": [],
+    "caution": "Do not generalize to another cultivar or infer observed damage from air minima.",
+    "cultivar": "concord",
+    "temperature": {
+      "kind": "kill_10_90",
+      "unit": "C",
+      "values": [
+        -2.8,
+        -6.1
+      ],
+      "minutes": 30
+    }
+  },
+  {
+    "id": "grapes-pruning",
+    "crop": "grapes",
+    "stages": [
+      "dormant"
+    ],
+    "source": "wind",
+    "phase": "seasonal",
+    "claim": "Evaluate delaying pruning to reduce early growth exposure.",
+    "timing": "Seasonal planning before growth resumes",
+    "resources": [
+      "labour"
+    ],
+    "caution": "Verify local training system and production calendar. No emergency pruning."
+  },
+  {
+    "id": "grapes-overhead",
+    "crop": "grapes",
+    "stages": [
+      "bud burst",
+      "first leaf"
+    ],
+    "source": "active",
+    "phase": "before",
+    "claim": "Assess overhead sprinkler capacity against the grapevine design table.",
+    "timing": "Before frost. Start and stop decisions need temperature and humidity assessment.",
+    "resources": [
+      "overhead",
+      "continuous_supply",
+      "monitoring",
+      "wet_bulb"
+    ],
+    "caution": "Evaporative cooling or interruptions may worsen injury. Verify uniform coverage and the entire operating window with a specialist. No start or stop command.",
+    "design": [
+      {
+        "minimum_c": -1.7,
+        "rotation_s": 30,
+        "wind_max_ms": 0.5,
+        "mm_hour": 2
+      },
+      {
+        "minimum_c": -1.7,
+        "rotation_s": 60,
+        "wind_max_ms": 0.5,
+        "mm_hour": 2.5
+      },
+      {
+        "minimum_c": -3.3,
+        "rotation_s": 30,
+        "wind_max_ms": 0.5,
+        "mm_hour": 2.8
+      },
+      {
+        "minimum_c": -3.3,
+        "rotation_s": 60,
+        "wind_max_ms": 0.5,
+        "mm_hour": 3.3
+      }
+    ]
+  }
+]
