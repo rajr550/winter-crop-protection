@@ -20,7 +20,7 @@ const t=(...words)=>words[l]
 const esc=value=>String(value??'–').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(id,body,cls='')=>'<button data-action="'+id+'" class="'+cls+'">'+body+'</button>'
 const titles=()=>[t('Home','होम','मुख्यपृष्ठ'),t('My plan','मेरी योजना','माझी योजना'),t('Ask','पूछें','विचारा'),t('My farm','मेरा खेत','माझे शेत')]
-const sim=()=>t('Local simulation','स्थानीय परीक्षण','स्थानिक चाचणी')
+const sim=()=>data?.hybrid?t('AWS · Test farm','AWS · परीक्षण','AWS · चाचणी'):t('Local simulation','स्थानीय परीक्षण','स्थानिक चाचणी')
 const retry=()=>t('Refresh','फिर से देखें','पुन्हा पहा')
 const closeText=()=>t('Close','बंद करें','बंद करा')
 const unavailable=()=>t('Central unavailable','सर्वर उपलब्ध नहीं है','सर्व्हर उपलब्ध नाही')
@@ -131,7 +131,7 @@ function shortReply(){
 const latestFallback=()=>data.latest?.source==='fallback'
 function ask(){
  const pending=data.pending
- const engine=latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
+ const engine=data.hybrid?('SQS · '+(latestFallback()?t('Bedrock unavailable','Bedrock उपलब्ध नहीं','Bedrock उपलब्ध नाही'):'Nova Micro · '+data.chat_calls+'/10')+'<br>'+t('Test only. Messages may go to AWS. Use fictional details.','केवल परीक्षण। AWS पर निजी जानकारी न भेजें।','फक्त चाचणी. AWS वर खासगी माहिती पाठवू नका.')):latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
  const review=pending?'<article><b>'+t('Save this change?','बदलाव सहेजें?','बदल जतन करा?')+'</b>'+Object.entries(pending.change).map(([k,v])=>row(fieldName(k),value(data.resources.resources[k])+' → '+value(v))).join('')+button('accept',yes(),'go')+button('reject',no())+'</article>':''
  const previous=data.messages.filter(m=>m.type==='USER_MESSAGE'&&m.content).at(-1)
  const prompt=previous&&previous.language===codes[l]&&!(l===0&&/[\u0900-\u097f]/.test(previous.content))?'<div class="msg mine">'+esc(previous.content)+'</div>':''

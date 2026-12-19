@@ -89,7 +89,7 @@ def fifo(queue):
 
 class Joint(Pilot):
     @contextmanager
-    def running(self, models):
+    def running(self, models, *, queue_binding=None):
         with database() as (engine, dsn), ExitStack() as stack:
             self.engine, self.dsn, self.stack, self.now = engine, dsn, stack, START
             self.metrics = {"consumers": [0, 0], "timeline": [], "response_seconds": []}
@@ -123,9 +123,13 @@ class Joint(Pilot):
             )
             with engine.begin() as c:
                 seed(c, warning=False)
-            stack.enter_context(mock_aws())
-            self.queue = boto3.client("sqs", region_name="us-east-1")
-            self.url, self.dlq = fifo(self.queue)
+            self.external_fifo = queue_binding is not None
+            if self.external_fifo:
+                self.queue, self.url = queue_binding.sqs, queue_binding.url
+            else:
+                stack.enter_context(mock_aws())
+                self.queue = boto3.client("sqs", region_name="us-east-1")
+                self.url, self.dlq = fifo(self.queue)
             self.sender = delivery.sqs_sender(self.queue, self.url)
             self.models = models
             self.servers = stack.enter_context(ExitStack())
@@ -264,10 +268,11 @@ class Joint(Pilot):
             )
         )
         assert delivery.dispatch(self.engine, "SQS", self.sender)
-        queued = self.queue.get_queue_attributes(
-            QueueUrl=self.url, AttributeNames=["ApproximateNumberOfMessages"]
-        )
-        assert int(queued["Attributes"]["ApproximateNumberOfMessages"]) == 1
+        if not self.external_fifo:
+            queued = self.queue.get_queue_attributes(
+                QueueUrl=self.url, AttributeNames=["ApproximateNumberOfMessages"]
+            )
+            assert int(queued["Attributes"]["ApproximateNumberOfMessages"]) == 1
         index = self.turn % 2
         self.turn += 1
         self.agent = self.consumers[index]
@@ -281,7 +286,8 @@ class Joint(Pilot):
                 )
             )
         )
-        worker.poll(self.queue, self.url, self.agent, wait_seconds=0)
+        # Real SQS depth is approximate. Verify the committed event receipt below.
+        worker.poll(self.queue, self.url, self.agent, wait_seconds=10 if self.external_fifo else 0)
         assert self.store.row(
             "SELECT 1 FROM m2_receipts WHERE event=?", self.last.event_id
         )

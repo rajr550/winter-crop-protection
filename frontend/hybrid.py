@@ -1,0 +1,75 @@
+"""Explicitly enabled, time-limited AWS connections for a synthetic local pilot."""
+
+import re
+from contextlib import contextmanager
+
+from agent.aws_runtime import CloudDisabled, verify_identity
+from agent.aws_trial import temporary_queues
+from agent.bedrock_trial import MODEL, REGION, SingleCall
+from agent.commands import Commands
+from agent.tools import Router
+
+
+class NovaRouter:
+    def __init__(self, runtime):
+        self.runtime = runtime
+        self.calls = 0
+        self.source = "commands"
+        self.last = "plan"
+
+    def route(self, text, history, lang):
+        # Keep exact button commands and all chat history on the laptop.
+        self.source = "commands"
+        result = Commands().route(text, history, lang)
+        if result.intent == "clarify" and len(text) <= 300 and self.calls < 10:
+            self.calls += 1
+            try:
+                result = Router(MODEL, bedrock=SingleCall(self.runtime)).route(text, [], lang)
+                self.source = "bedrock"
+                result = result.model_copy(update={"style": lang})
+            except Exception as exc:
+                print("Bedrock unavailable:", type(exc).__name__, flush=True)
+                self.source = "fallback"
+        elif result.intent == "clarify":
+            self.source = "fallback"
+        self.last = result.intent
+        return result
+
+
+def session():
+    import boto3
+    import botocore.session
+
+    cfg = botocore.session.get_session().full_config["profiles"]
+    arn = cfg.get("crop-hybrid", {}).get("login_session", "")
+    match = re.fullmatch(r"arn:aws:iam::([0-9]{12}):user/(?:.*/)?winter-crop-agent", arn)
+    if not match:
+        raise CloudDisabled("Sign in as winter-crop-agent on profile crop-hybrid.")
+    account = match[1]
+    expected = cfg.get("crop-trial", {}).get("login_session", "").split(":")
+    if len(expected) > 4 and expected[4] != account:
+        raise CloudDisabled("Unexpected account")
+    s = boto3.Session(profile_name="crop-hybrid", region_name="ap-south-1")
+    if s.get_credentials().method != "login":
+        raise CloudDisabled("Expected a temporary browser login.")
+    verify_identity(s, account)
+    return s, account
+
+
+@contextmanager
+def connect():
+    from botocore.config import Config
+
+    s, account = session()
+    runtime = s.client(
+        "bedrock-runtime",
+        region_name=REGION,
+        config=Config(
+            ignore_configured_endpoint_urls=True,
+            connect_timeout=5,
+            read_timeout=30,
+            retries={"total_max_attempts": 1},
+        ),
+    )
+    with temporary_queues(s, account) as binding:
+        yield NovaRouter(runtime), binding

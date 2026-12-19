@@ -1,0 +1,21 @@
+# Bedrock and SQS with the local farm
+
+Use fictional inputs only. This pilot has two live AWS services plus STS for identity verification. The local browser, API, PostgreSQL, advisor, weather, and notification simulation stay on the laptop.
+
+1. Follow the environment setup in README.md. Install the login provider in that environment using `uv pip install --python .venv-pwa/Scripts/python.exe "botocore[crt]"`. Use AWS CLI v2 with browser login support.
+2. Use a separate IAM profile. Choose the IAM user winter-crop-agent and complete MFA on AWS. Do not put AWS keys in browser code, chat or version control.
+3. Run from the repository root in PowerShell.
+
+~~~powershell
+$aws = "$HOME\AppData\Local\WinterCrop\aws-tools\cli\Amazon\AWSCLIV2\aws.exe"
+& $aws configure set region ap-south-1 --profile crop-hybrid
+& $aws login --profile crop-hybrid --region ap-south-1
+.\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py --aws-hybrid --models
+~~~
+
+Wait for http://127.0.0.1:4175/ and use that address. Ports 4173 and 4174 remain offline modes. The optional --models flag enables local advisor selection with the verified MiniLM and Qwen files. Without it, the advisor uses the test selector.
+
+- Mumbai SQS receives synthetic event envelopes using two unique crop-trial FIFO queues. The worker verifies the stored receipt. The secondary queue is for failed events. Both use SQS managed encryption and 10 minute retention.
+- The command parser handles exact shortcuts locally. Other messages of up to 300 characters can go to Nova Micro in us-east-1. A request includes only the current farmer text, language and routing instructions, with empty history. Try "How cold is it on the farm right now?" Check for a request ID and token usage in the terminal. Ten attempts per process, one call per eligible message, maximum 256 output tokens. Calls and queue traffic can incur charges.
+- Stop with Ctrl+C and wait for verified removal of both queues. Automatic shutdown starts after 30 minutes of serving. A forced stop, lost credentials or a network failure can prevent cleanup. Check only the two exact names printed on startup in SQS before removing any leftovers. Sign out using the dedicated profile after the app stops.
+- This is a disposable local exercise. Starting a new process resets farm state. No hosted infrastructure, IAM edits or account upgrade are involved.

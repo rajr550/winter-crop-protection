@@ -62,7 +62,8 @@ def verified_chat_model():
     return folder
 
 
-PORT = 4174 if "--preview" in sys.argv else 4173
+LIVE = "--aws-hybrid" in sys.argv
+PORT = 4175 if LIVE else 4174 if "--preview" in sys.argv else 4173
 HOST = f"127.0.0.1:{PORT}"
 latest = {"intent": "plan"}
 lock = threading.Lock()
@@ -92,7 +93,8 @@ def state():
         messages=history(),
         pending=pending,
         model=models.model,
-        chat_model="Qwen2.5 1.5B" if router.folder else None,
+        chat_model="Amazon Nova Micro" if LIVE else "Qwen2.5 1.5B" if router.folder else None,
+        hybrid=LIVE,
         chat_calls=router.calls,
         latest=latest,
     )
@@ -219,8 +221,19 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Phase 4 requires assertions enabled")
     models = Measured() if "--models" in sys.argv else Double()
-    router = FarmRouter(verified_chat_model())
-    with ThreadingHTTPServer(("127.0.0.1", PORT), App) as server, Joint().running(models) as p:
+    from contextlib import ExitStack
+    from time import monotonic
+
+    with ExitStack() as stack:
+        server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", PORT), App))
+        binding = None
+        if LIVE:
+            from hybrid import connect
+
+            router, binding = stack.enter_context(connect())
+        else:
+            router = FarmRouter(verified_chat_model())
+        p = stack.enter_context(Joint().running(models, queue_binding=binding))
         profile = p.call(API + "/farmers/me")
         p.call(
             API + "/farmers/me",
@@ -233,6 +246,14 @@ if __name__ == "__main__":
         state()
         print("http://" + HOST, flush=True)
         try:
-            server.serve_forever()
+            if LIVE:
+                server.timeout = 1
+                stop = monotonic() + 1800
+                while monotonic() < stop:
+                    server.handle_request()
+                with lock:
+                    print("30-minute AWS session ended")
+            else:
+                server.serve_forever()
         except KeyboardInterrupt:
             pass
