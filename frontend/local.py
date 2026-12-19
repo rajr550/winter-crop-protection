@@ -139,6 +139,9 @@ def change(body, key):
         raise ValueError()
     reply = p.consume("USER_MESSAGE")
     latest.clear()
+    if action == "chat" and router.last == "resources":
+        from understand import resource_focus
+        latest["focus"] = resource_focus(text)
     latest.update(
         intent=router.last if action == "chat" else "confirmation",
         source=router.source if action == "chat" else "commands",
@@ -230,7 +233,11 @@ if __name__ == "__main__":
         if LIVE:
             from hybrid import connect
 
-            router, binding = stack.enter_context(connect(private_file="--private-env" in sys.argv))
+            router, binding = stack.enter_context(connect(
+                private_file="--private-env" in sys.argv,
+                pilot_id=os.getenv("CROP_PILOT_ID"),
+            ))
+            router.backup = FarmRouter(verified_chat_model())
         else:
             router = FarmRouter(verified_chat_model())
         p = stack.enter_context(Joint().running(models, queue_binding=binding))

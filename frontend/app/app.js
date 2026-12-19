@@ -118,7 +118,13 @@ function shortReply(){
  const content=original?.content||''
  if(data.pending)return ''
  if(latest.intent==='confirmation'&&!latest.accepted)return t('Cancelled. Nothing changed.','कोई बदलाव नहीं हुआ।','काहीही बदलले नाही.')
- if(latest.intent==='resources')return fields(data.resources.resources)
+ if(latest.intent==='resources'){
+  const stock=data.resources.resources,k=latest.focus
+  if(k&&Object.hasOwn(stock,k))return '<b>'+fieldName(k)+'</b><br>'+value(stock[k])
+  return fields(stock)
+ }
+ if(latest.intent==='confirmation'&&latest.accepted)return t('Update confirmed.','बदलाव की पुष्टि हुई।','बदलाची पुष्टी झाली.')+'<br>'+nextAction()
+ if(['guidance','plan'].includes(latest.intent))return t('Next step','अगला कदम','पुढचे पाऊल')+'<br>'+nextAction()
  if(latest.intent==='weather')return '<b>'+esc(data.dash.weather?.temperature_c)+' °C</b> · '+t('Test temperature','परीक्षण तापमान','चाचणी तापमान')+'<br>'+stamp(data.dash.weather?.updated_at)+' IST'
  if(latest.intent==='risk')return '<b>'+esc(data.dash.weather?.temperature_c)+' °C</b> · '+t('Frost risk','पाले का खतरा','दव गोठण्याचा धोका')+riskWindow()
  if(latest.intent==='clarify'||latest.intent==='help')return t('I need a little more detail. Try “I have 2 workers left” or choose a problem below.','थोड़ा और बताएँ या नीचे समस्या चुनें।','अधिक माहिती द्या किंवा खाली अडचण निवडा.')
@@ -131,7 +137,7 @@ function shortReply(){
 const latestFallback=()=>data.latest?.source==='fallback'
 function ask(){
  const pending=data.pending
- const engine=data.hybrid?('SQS · '+(latestFallback()?t('Bedrock unavailable','Bedrock उपलब्ध नहीं','Bedrock उपलब्ध नाही'):'Nova Micro · '+data.chat_calls+'/10')+'<br>'+t('Test only. Messages may go to AWS. Use fictional details.','केवल परीक्षण। AWS पर निजी जानकारी न भेजें।','फक्त चाचणी. AWS वर खासगी माहिती पाठवू नका.')):latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
+ const engine=data.hybrid?('SQS · '+(data.latest?.source==='qwen'?'Qwen 2.5 · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):latestFallback()?t('Bedrock unavailable','Bedrock उपलब्ध नहीं','Bedrock उपलब्ध नाही'):'Nova Micro · '+data.chat_calls+'/10')+'<br>'+t('Test only. Messages may go to AWS. Use fictional details.','केवल परीक्षण। AWS पर निजी जानकारी न भेजें।','फक्त चाचणी. AWS वर खासगी माहिती पाठवू नका.')):latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
  const review=pending?'<article><b>'+t('Save this change?','बदलाव सहेजें?','बदल जतन करा?')+'</b>'+Object.entries(pending.change).map(([k,v])=>row(fieldName(k),value(data.resources.resources[k])+' → '+value(v))).join('')+button('accept',yes(),'go')+button('reject',no())+'</article>':''
  const previous=data.messages.filter(m=>m.type==='USER_MESSAGE'&&m.content).at(-1)
  const prompt=previous&&previous.language===codes[l]&&!(l===0&&/[\u0900-\u097f]/.test(previous.content))?'<div class="msg mine">'+esc(previous.content)+'</div>':''

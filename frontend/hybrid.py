@@ -4,7 +4,7 @@ import re
 from contextlib import contextmanager
 
 from agent.aws_runtime import CloudDisabled, verify_identity
-from agent.aws_trial import temporary_queues
+from agent.aws_trial import pilot_queues, temporary_queues
 from agent.bedrock_trial import MODEL, REGION, SingleCall
 from agent.commands import Commands
 from agent.tools import Router
@@ -13,6 +13,7 @@ from agent.tools import Router
 class NovaRouter:
     def __init__(self, runtime):
         self.runtime = runtime
+        self.backup = None
         self.calls = 0
         self.source = "commands"
         self.last = "plan"
@@ -32,6 +33,11 @@ class NovaRouter:
                 self.source = "fallback"
         elif result.intent == "clarify":
             self.source = "fallback"
+        if self.source == "fallback" and self.backup is not None:
+            self.backup.last = self.last
+            result = self.backup.route(text, history, lang)
+            if self.backup.source == "qwen":
+                self.source = "qwen"
         self.last = result.intent
         return result
 
@@ -68,7 +74,7 @@ def session(*, private_file=False):
 
 
 @contextmanager
-def connect(*, private_file=False):
+def connect(*, private_file=False, pilot_id=None):
     from botocore.config import Config
 
     s, account = session(private_file=private_file)
@@ -82,5 +88,6 @@ def connect(*, private_file=False):
             retries={"total_max_attempts": 1},
         ),
     )
-    with temporary_queues(s, account) as binding:
+    queues = pilot_queues(s, account, pilot_id) if pilot_id else temporary_queues(s, account)
+    with queues as binding:
         yield NovaRouter(runtime), binding

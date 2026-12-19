@@ -97,7 +97,7 @@ def absent(sqs, name):
 
 
 @contextmanager
-def temporary_queues(session, account, *, run_id=None):
+def temporary_queues(session, account, *, run_id=None, retain=False):
     """Only queues created for this run are eligible for cleanup."""
     sqs = client(session, "sqs")
     run = (run_id or uuid4()).hex
@@ -137,6 +137,8 @@ def temporary_queues(session, account, *, run_id=None):
         if binding.dead_letter_arn != arn:
             raise RuntimeError("Unexpected dead-letter destination")
         yield binding
+        if retain:
+            created.clear()
     finally:
         unresolved = []
         for name, url in reversed(created):
@@ -158,6 +160,33 @@ def temporary_queues(session, account, *, run_id=None):
             raise RuntimeError("Verify cleanup in SQS for " + ", ".join(unresolved + pending))
         if created:
             print("Verified removal of", len(created), "trial queues", flush=True)
+
+
+@contextmanager
+def pilot_queues(session, account, pilot_id):
+    """A dedicated pair for one synthetic pilot. Never purge existing messages."""
+    from uuid import UUID
+
+    run = UUID(pilot_id)
+    name = f"crop-trial-{run.hex}-events.fifo"
+    sqs = client(session, "sqs")
+    if absent(sqs, name):
+        with temporary_queues(session, account, run_id=run, retain=True) as binding:
+            yield binding
+        return
+    url = sqs.get_queue_url(QueueName=name)["QueueUrl"]
+    binding = _connect_queue(session, url, account, name)
+    review = f"crop-trial-{run.hex}-review.fifo"
+    if not binding.dead_letter_arn.endswith(":" + review):
+        raise RuntimeError("Unexpected pilot review queue")
+    review_url = sqs.get_queue_url(QueueName=review)["QueueUrl"]
+    counts = ["ApproximateNumberOfMessages", "ApproximateNumberOfMessagesNotVisible",
+              "ApproximateNumberOfMessagesDelayed"]
+    for target in (url, review_url):
+        attrs = sqs.get_queue_attributes(QueueUrl=target, AttributeNames=counts)["Attributes"]
+        if any(int(attrs[key]) for key in counts):
+            raise RuntimeError("Previous pilot messages remain. Inspect SQS before restarting.")
+    yield binding
 
 
 def exercise(binding):

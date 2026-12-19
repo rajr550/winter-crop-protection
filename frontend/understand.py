@@ -27,10 +27,21 @@ TOPICS = [
 UNITS = {
     "water": r"water|pa+[n]+i|lit(?:re|er)s?|ltr|पानी|पाणी|लीटर|लिटर",
     "workers": r"worker|labou?r|mazdoor|मजदूर|मज़दूर|कामगार",
-    "budget": r"budget|rupee|inr|rs\b|₹|बजट|बजेट|रुपये",
+    "budget": r"budget|rupee|inr|\brs\b|₹|बजट|बजेट|रुपये",
     "electricity": r"power|electricity|bijli|बिजली|वीज",
     "covers": r"covers?|आवरण|आच्छादन",
 }
+
+
+def resource_focus(text):
+    s = text.casefold()
+    matched = [key for key, pattern in UNITS.items() if re.search(pattern, s)]
+    if re.search(r"pump|पंप", s):
+        matched.append("pump_available")
+    if len(matched) != 1:
+        return None
+    return {"water": "water_litres", "budget": "budget_inr",
+            "covers": "protective_cover_acres", "electricity": "electricity_hours"}.get(matched[0], matched[0])
 
 
 class FarmRouter:
@@ -99,9 +110,24 @@ class FarmRouter:
 
     def route(self, text, history, lang):
         self.source = "commands"
+        s = " ".join(text.casefold().split())
         decision = self.commands.route(text, history, lang)
+        if re.fullmatch(r"(why|why that|how come|kyun|kyu|क्यों|का)[?!.]*", s):
+            decision = Decision(intent="explain" if self.last in ("plan", "guidance", "explain") else "clarify")
+            self.last = decision.intent
+            return decision
+        if self.last == "resources" and resource_focus(s) and re.fullmatch(
+            r"(and |what about |aur |और |आणि )(?:workers?|water|budget|power|pump|covers?|paani|पानी|पाणी|कामगार|मजदूर|पंप)[?!.]*", s
+        ):
+            return Decision(intent="resources")
+        if re.fullmatch(
+            r"(?:what (?:should|do|can) i do(?: first| next| now)?(?: on (?:my|the) farm)?|"
+            r"(?:ab |pehle )?kya karu[n]?|अब क्या करूँ|आता काय करू|पुढे काय करू)[?!.]*", s
+        ):
+            decision = Decision(intent="guidance")
+        if resource_focus(s) and re.search(r"how much|how many|kitna|kitne|kitni|कित", s) and not re.search(r"need|require|should|चाहिए|पाहिजे", s):
+            decision = Decision(intent="resources")
         if decision.intent == "clarify":
-            s = " ".join(text.casefold().split())
             topic = "clarify"
             if self.folder and len(s) <= 600:
                 try:
@@ -109,6 +135,8 @@ class FarmRouter:
                 except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
                     self.source = "fallback"
             decision = self.interpret(s, topic, history, lang)
+            if decision.intent == "change" and re.search(r"\b(yesterday|tomorrow|maybe|might|would|had|need|want|require|if|shayad|chahiye|kal)\b|चाहिए|कल |काल |उद्या|पाहिजे", s):
+                decision = Decision(intent="clarify")
         self.last = decision.intent
         return decision
 

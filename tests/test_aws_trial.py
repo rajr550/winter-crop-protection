@@ -49,6 +49,22 @@ class TrialTests(unittest.TestCase):
             cm.__enter__()
             self.addCleanup(cm.__exit__, None, None, None)
 
+    def test_reuse_empty_pilot_and_block_pending_events(self):
+        from uuid import uuid4
+        from agent.aws_trial import pilot_queues
+
+        with isolated_aws() as session:
+            run = uuid4().hex
+            with pilot_queues(session, ACCOUNT, run) as first:
+                url = first.url
+            with pilot_queues(session, ACCOUNT, run) as second:
+                self.assertEqual(url, second.url)
+                client(session, "sqs").send_message(
+                    QueueUrl=url, MessageGroupId="pilot", MessageDeduplicationId="one",
+                    MessageBody="synthetic")
+            with self.assertRaises(RuntimeError), pilot_queues(session, ACCOUNT, run):
+                self.fail("Expected stale messages to block startup")
+
     def test_three_events_cleanup_keeps_production_queue(self):
         with isolated_aws() as session:
             url, dlq = emulated_queue(session)

@@ -1,5 +1,36 @@
 # Bedrock and SQS with the local farm
 
+## Reusable Mumbai pilot
+
+Use only synthetic data and a single process per pilot. In PowerShell from the
+repository root, use the existing local pilot identifier:
+
+~~~powershell
+$env:CROP_PILOT_ID = (Get-Content .localdeps/pilot-id.txt -Raw -ErrorAction Stop).Trim()
+.\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py --aws-hybrid
+~~~
+
+Open http://127.0.0.1:4175. The pilot ID selects two encrypted FIFO queues in
+ap-south-1. A new UUID creates a new pair. Existing queues must be empty to
+reconnect. Do not run concurrent demos against one pair. Queue messages expire
+after 10 minutes. The queues stay in AWS after a successful session, while
+the local farm database resets. To retire the pilot, stop the app, verify
+both queues are drained and delete only the matching crop-trial-UUID-events.fifo
+and crop-trial-UUID-review.fifo in SQS. Use the UUID without hyphens.
+Remove the CROP_PILOT_ID environment variable to return to temporary mode.
+
+## Temporary mode
+
+For a fully offline chat session use `python frontend/local.py --preview` in the
+PWA environment. The local router verifies the Qwen 2.5 1.5B files if installed.
+It classifies messages and the app formats answers from the farm snapshot.
+Try “How much water do I have left?”, “and workers?”, “What should I do first
+on the farm?” and “why?”. Resource changes still need confirmation.
+
+In hybrid mode the local router also handles a failed Bedrock call or a
+reached call limit. Hybrid mode still requires AWS access to start SQS.
+The local model does not supply agricultural evidence or live weather.
+
 Use fictional inputs only. This pilot has two live AWS services plus STS for identity verification. The local browser, API, PostgreSQL, advisor, weather, and notification simulation stay on the laptop.
 
 1. Follow the environment setup in README.md. Install the login provider in that environment using `uv pip install --python .venv-pwa/Scripts/python.exe "botocore[crt]"`. Use AWS CLI v2 with browser login support.
