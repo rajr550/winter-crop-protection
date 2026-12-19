@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: FarmSaathi staged deployment. Package child templates before deployment.
+Parameters:
+  BillingAcknowledgement: {Type: String, Default: BLOCKED, AllowedValues: [BLOCKED, I_ACCEPT_AWS_CHARGES]}
+  Stage: {Type: String, Default: storage, AllowedValues: [storage, services, web]}
+  ModelProvider: {Type: String, Default: commands, AllowedValues: [commands, bedrock]}
+  ModelId: {Type: String, Default: 'amazon.nova-micro-v1:0'}
+  WorkerDigest: {Type: String, Default: ''}
+  CentralDigest: {Type: String, Default: ''}
+  AdvisorDigest: {Type: String, Default: ''}
+  WorkerSecretArn: {Type: String, Default: ''}
+  CentralSecretArn: {Type: String, Default: ''}
+  ApiHost: {Type: String, Default: ''}
+  CertificateArn: {Type: String, Default: ''}
+  HostedZoneId: {Type: String, Default: ''}
+  AdvisorHost: {Type: String, Default: ''}
+  AdvisorCertificateArn: {Type: String, Default: ''}
+  AdvisorZoneId: {Type: String, Default: ''}
+  ApiSecretArn: {Type: String, Default: ''}
+  IndexSecretArn: {Type: String, Default: ''}
+  WorkerCount: {Type: Number, Default: 0}
+  CentralCount: {Type: Number, Default: 0}
+  AdvisorCount: {Type: Number, Default: 0}
+Rules:
+  Approval:
+    Assertions:
+      - Assert: !Equals [!Ref BillingAcknowledgement, I_ACCEPT_AWS_CHARGES]
+        AssertDescription: Obtain billing approval first.
+Conditions:
+  ServicesEnabled: !Not [!Equals [!Ref Stage, storage]]
+  WebEnabled: !Equals [!Ref Stage, web]
+  HasAdvisor: !And [!Condition ServicesEnabled, !Not [!Equals [!Ref AdvisorDigest, '']]]
+Resources:
+  Base:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: foundation.yaml
+      Parameters:
+        BillingAcknowledgement: !Ref BillingAcknowledgement
+  Evidence:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: Base
+    Properties:
+      TemplateURL: advisor-storage.yaml
+  Worker:
+    Type: AWS::CloudFormation::Stack
+    Condition: ServicesEnabled
+    Properties:
+      TemplateURL: worker.yaml
+      Parameters:
+        BillingAcknowledgement: !Ref BillingAcknowledgement
+        Vpc: !GetAtt Base.Outputs.Vpc
+        PrivateSubnets: !GetAtt Base.Outputs.PrivateSubnets
+        OperationsTopic: !GetAtt Base.Outputs.OperationsTopic
+        Image: !Sub '${Base.Outputs.WorkerRepository}@${WorkerDigest}'
+        SecretArn: !Ref WorkerSecretArn
+        CentralUrl: !Sub 'https://${ApiHost}'
+        AdvisorUrl: !If [HasAdvisor, !Sub 'https://${AdvisorHost}', '']
+        ModelProvider: !Ref ModelProvider
+        ModelId: !Ref ModelId
+        WorkerCount: !Ref WorkerCount
+  Central:
+    Type: AWS::CloudFormation::Stack
+    Condition: ServicesEnabled
+    Properties:
+      TemplateURL: central.yaml
+      Parameters:
+        BillingAcknowledgement: !Ref BillingAcknowledgement
+        Vpc: !GetAtt Base.Outputs.Vpc
+        PrivateSubnets: !GetAtt Base.Outputs.PrivateSubnets
+        PublicSubnets: !GetAtt Base.Outputs.PublicSubnets
+        OperationsTopic: !GetAtt Base.Outputs.OperationsTopic
+        Image: !Sub '${Base.Outputs.CentralRepository}@${CentralDigest}'
+        DatabaseSecurityGroup: !GetAtt Base.Outputs.DatabaseSecurityGroup
+        WorkerSecurityGroup: !GetAtt Worker.Outputs.WorkerSecurityGroup
+        QueueArn: !GetAtt Worker.Outputs.QueueArn
+        QueueUrl: !GetAtt Worker.Outputs.QueueUrl
+        CentralSecretArn: !Ref CentralSecretArn
+        ApiHost: !Ref ApiHost
+        CertificateArn: !Ref CertificateArn
+        HostedZoneId: !Ref HostedZoneId
+        Count: !Ref CentralCount
+  Advisor:
+    Type: AWS::CloudFormation::Stack
+    Condition: HasAdvisor
+    Properties:
+      TemplateURL: advisor.yaml
+      Parameters:
+        Vpc: !GetAtt Base.Outputs.Vpc
+        PrivateSubnets: !GetAtt Base.Outputs.PrivateSubnets
+        OperationsTopic: !GetAtt Base.Outputs.OperationsTopic
+        DatabaseSecurityGroup: !GetAtt Base.Outputs.DatabaseSecurityGroup
+        WorkerSecurityGroup: !GetAtt Worker.Outputs.WorkerSecurityGroup
+        Image: !Sub '${Evidence.Outputs.RepositoryUri}@${AdvisorDigest}'
+        BucketName: !GetAtt Evidence.Outputs.BucketName
+        AdvisorHost: !Ref AdvisorHost
+        CertificateArn: !Ref AdvisorCertificateArn
+        HostedZoneId: !Ref AdvisorZoneId
+        ApiSecretArn: !Ref ApiSecretArn
+        IndexSecretArn: !Ref IndexSecretArn
+        ModelId: !Ref ModelId
+        AdvisorCount: !Ref AdvisorCount
+  Web:
+    Type: AWS::CloudFormation::Stack
+    Condition: WebEnabled
+    DependsOn: Central
+    Properties:
+      TemplateURL: web.yaml
+      Parameters:
+        BillingAcknowledgement: !Ref BillingAcknowledgement
+        ApiHost: !Ref ApiHost
+Outputs:
+  OperationsTopic: {Value: !GetAtt Base.Outputs.OperationsTopic}
+  WorkerRepository: {Value: !GetAtt Base.Outputs.WorkerRepository}
+  CentralRepository: {Value: !GetAtt Base.Outputs.CentralRepository}
+  AdvisorRepository: {Value: !GetAtt Evidence.Outputs.RepositoryUri}
+  DbHost: {Value: !GetAtt Base.Outputs.DbHost}
+  WebStack: {Condition: WebEnabled, Value: !Ref Web}
+  AppURL: {Condition: WebEnabled, Value: !GetAtt Web.Outputs.AppURL}

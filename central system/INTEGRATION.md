@@ -61,3 +61,17 @@ These are completed replay records. Do not forward them into a live queue. They 
 - [ ] Retry the same message, approval and plan write. Confirm a single committed effect. Restart the worker and recover the conversation through history.
 - [ ] Close the incident, suppress obsolete reminders and reject a late plan. Verify browser notification receipt and explicit acknowledgement separately.
 - [ ] Record the commit, redacted event IDs, versions and actual device outcomes. Do not include credentials or farmer coordinates.
+
+## Persistent weather polling
+
+From the central system directory run `python -m services.central.live_monitor` in
+the Central environment. Supply MONITOR_DATABASE_URL through the runtime secret
+store with sslmode=verify-full and a trusted CA. Use a dedicated migrated database
+containing only OPEN_METEO locations and at least one opted-in monitored farm.
+Keep simulation writers disconnected. This process does not seed farms, change
+providers, run migrations or start the delivery service.
+
+The scheduler checks for due jobs every minute. Normal Open-Meteo refreshes are
+hourly. Supervise this process separately from the API. The current risk rules
+return UNKNOWN and NO_REVIEWED_RULE for live forecasts. Live frost warnings
+require reviewed regional rules and an active event dispatcher.

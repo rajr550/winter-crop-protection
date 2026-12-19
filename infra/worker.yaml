@@ -1,6 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Winter Crop Protection agent workers. Use the S1 database and network.
 Parameters:
+  OperationsTopic: {Type: String, Default: ''}
   BillingAcknowledgement:
     Type: String
     Default: BLOCKED
@@ -29,6 +30,10 @@ Parameters:
   SecretArn:
     Type: String
     Description: Secrets Manager JSON secret with DATABASE_URL, CENTRAL_SIGNING_KEY and optionally ADVISOR_SIGNING_KEY
+  ModelProvider:
+    Type: String
+    Default: commands
+    AllowedValues: [commands, bedrock]
   ModelId:
     Type: String
     Description: Regional Bedrock model ID supporting Converse tools
@@ -44,6 +49,8 @@ Rules:
       - Assert: !Equals [!Ref BillingAcknowledgement, I_ACCEPT_AWS_CHARGES]
         AssertDescription: Accept potential AWS charges explicitly before deploying.
 Conditions:
+  Notify: !Not [!Equals [!Ref OperationsTopic, '']]
+  UseBedrock: !Equals [!Ref ModelProvider, bedrock]
   CreateQueue: !Equals [!Ref QueueOwnership, create]
   HasAdvisor: !Not [!Equals [!Ref AdvisorUrl, '']]
 Resources:
@@ -85,6 +92,7 @@ Resources:
     Condition: CreateQueue
     Type: AWS::CloudWatch::Alarm
     Properties:
+      AlarmActions: !If [Notify, [!Ref OperationsTopic], !Ref 'AWS::NoValue']
       Namespace: AWS/SQS
       MetricName: ApproximateNumberOfMessagesVisible
       Dimensions:
@@ -99,6 +107,7 @@ Resources:
   BacklogAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
+      AlarmActions: !If [Notify, [!Ref OperationsTopic], !Ref 'AWS::NoValue']
       Namespace: AWS/SQS
       MetricName: ApproximateAgeOfOldestMessage
       Dimensions:
@@ -162,9 +171,12 @@ Resources:
                   - CreateQueue
                   - !GetAtt Queue.Arn
                   - !Sub 'arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:crop-agent-v1.fifo'
-              - Effect: Allow
-                Action: bedrock:InvokeModel
-                Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}
+              - !If
+                - UseBedrock
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}
+                - !Ref AWS::NoValue
   Definition:
     Type: AWS::ECS::TaskDefinition
     Properties:
@@ -185,6 +197,8 @@ Resources:
               Value: !Sub 'https://sqs.${AWS::Region}.${AWS::URLSuffix}/${AWS::AccountId}/crop-agent-v1.fifo'
             - {Name: CENTRAL_URL, Value: !Ref CentralUrl}
             - {Name: ADVISOR_URL, Value: !Ref AdvisorUrl}
+            - {Name: MODEL_PROVIDER, Value: !Ref ModelProvider}
+            - {Name: PGSSLMODE, Value: verify-full}
             - {Name: BEDROCK_MODEL_ID, Value: !Ref ModelId}
           Secrets:
             - Name: DATABASE_URL

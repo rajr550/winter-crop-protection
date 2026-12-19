@@ -1,6 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Internal frost advisor API and separate on-demand evidence indexing task
 Parameters:
+  OperationsTopic: {Type: String, Default: ''}
   Vpc:
     Type: AWS::EC2::VPC::Id
   PrivateSubnets:
@@ -36,6 +37,8 @@ Parameters:
     Default: 0
     MinValue: 0
     MaxValue: 10
+Conditions:
+  Notify: !Not [!Equals [!Ref OperationsTopic, '']]
 Resources:
   Cluster:
     Type: AWS::ECS::Cluster
@@ -239,6 +242,7 @@ Resources:
   Failures:
     Type: AWS::CloudWatch::Alarm
     Properties:
+      AlarmActions: !If [Notify, [!Ref OperationsTopic], !Ref 'AWS::NoValue']
       Namespace: AWS/ApplicationELB
       MetricName: HTTPCode_Target_5XX_Count
       Dimensions:

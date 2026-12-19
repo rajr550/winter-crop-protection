@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f7f1">
+<title>FarmSaathi · Design preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173a31;--muted:#52675e;--green:#09634c;--line:#dbe3d9;--pale:#e3f2e8;--paper:#f6f7f1;--red:#923818}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.48 "Segoe UI",Nirmala UI,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,h3,strong,b{line-height:1.23}
+h1{font-size:clamp(34px,4.2vw,56px);letter-spacing:-.045em;line-height:1.08}
+h2{font-size:24px;letter-spacing:-.025em}h3{font-size:20px}
+small,.small{font-size:15px;color:var(--muted)}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:8px 12px;min-height:48px;border-radius:14px;font-weight:600;text-align:start;transition:background .16s,transform .16s}
+button:hover{background:#eff4ee}button:active{transform:scale(.98)}button:focus-visible{outline:3px solid #135ac7;outline-offset:3px}
+svg.ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{width:min(1140px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.tools,.line,.brand,nav,.sub,.meta,.actions{display:flex;align-items:center;gap:12px}
+.bar,.line{justify-content:space-between}.bar{min-height:82px}
+.brand{font-size:25px;letter-spacing:-1px;font-weight:750;gap:9px}
+.logo{background:var(--green);border-radius:52% 52% 12% 52%;width:39px;height:39px;display:grid;place-items:center;color:white}
+nav{gap:5px} nav button{color:var(--muted);padding:10px 18px}
+nav [aria-current]{color:var(--green);background:var(--pale)}
+.tools{gap:7px}.lang,.outline{border:1px solid #c7d6cb;background:white}.tools .ico:last-child:not(:first-child){width:17px}
+.bell{position:relative;width:48px}.dot:after{content:"";position:absolute;top:8px;right:10px;width:9px;height:9px;border:2px solid white;background:#ce542a;border-radius:50%}
+main{padding:28px 0}.meta{margin-bottom:20px;justify-content:space-between;flex-wrap:wrap}
+.sub{gap:7px}.meta b{font-size:19px}
+.demo{color:#53655b;font-size:14px;font-weight:600;letter-spacing:.02em;background:#e9ede4;padding:5px 10px;border-radius:8px}
+.hero{border-radius:26px;overflow:hidden;position:relative;background:#e3f0eb;isolation:isolate;box-shadow:inset 0 0 0 1px #0d4b3412}
+.scene{width:100%;height:100%;position:absolute;inset:0;z-index:-2}
+.hero:after{content:"";inset:0;position:absolute;background:linear-gradient(90deg,#eef6ef 3%,#eef6efee 30%,#eef6ef00 65%);z-index:-1}
+.heroText{padding:38px 4%;max-width:64%}.heroText h1{margin:14px 0 12px}
+.risk{color:var(--red);background:#ffead8;border:1px solid #f5c6a5;display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:700;padding:5px 12px;border-radius:24px}
+.heroText .sub{font-size:19px;font-weight:500;margin:0 0 23px}
+.primary{background:var(--green);color:white;min-height:52px;padding:12px 23px;border-radius:14px}
+.primary:hover{background:#084a3a}
+.split{display:grid;grid-template-columns:1.32fr 1fr;gap:22px;margin:23px 0}
+.panel{border:1px solid var(--line);background:#fff;border-radius:23px;padding:20px 25px;box-shadow:0 3px 8px #142c2104;min-width:0}
+.link{color:var(--green);font-size:16px;min-height:48px;padding-inline:8px}
+.link .ico{width:17px}
+.task{width:100%;justify-content:flex-start;text-align:left;padding:18px 0;gap:14px;font-weight:400}
+.task+.task,.resource+.resource{border-top:1px solid #e6ece5;border-radius:0}
+.task>span:nth-child(2){display:grid;gap:5px;flex:1}.task b{font-size:19px}
+.task>.ico{color:var(--muted);width:18px}
+.crop,.tile{display:grid;place-items:center;width:57px;height:57px;background:#fff2e8;border-radius:17px;flex:none}
+.wheat{background:#fcf4d7}.crop svg{width:44px;height:44px}
+.tile{width:40px;height:40px;border-radius:12px;background:#e6f2f9;color:#156081}
+.pump{background:#e2f2e7;color:var(--green)}.workers{background:#f6eddb;color:#855918}
+.resource{padding:10px 0}.resource b{font-size:17px}.resource .sub{gap:12px}
+footer{display:flex;justify-content:space-between;align-items:center;padding-bottom:22px;gap:12px}
+footer button{font-size:15px;color:var(--green)}
+dialog{padding:22px 26px 28px;width:min(470px,94%);max-height:90dvh;color:inherit;background:white;border:0;border-radius:24px}
+dialog::backdrop{background:#0d291f66}dialog .line:first-child{margin-bottom:12px}
+dialog p{margin:14px 0}dialog .task{border-bottom:1px solid var(--line)}
+.choice{justify-content:space-between;display:flex;width:100%;min-height:56px;padding:12px 15px;border:1px solid var(--line);margin-top:10px}
+.selected,.choice:hover{background:var(--pale);border-color:var(--green);color:var(--green)}
+.stack{max-width:780px;margin:0 auto;display:grid;gap:18px}.stack h1{font-size:34px}
+.actions{margin-top:20px;flex-wrap:wrap}.actions button{flex:1}
+.note,.bubble{padding:16px 18px;background:#eef3ec;border-radius:15px;margin:15px 0}
+.bubble{width:fit-content;max-width:92%;border-bottom-left-radius:3px}.mine{margin-left:auto;background:#dff2e6;border-radius:16px 16px 3px 16px}
+.done{color:var(--green)}.warn{color:var(--red)}
+:lang(hi),:lang(mr){letter-spacing:normal;line-height:1.44}
+@media(max-width:950px){nav button{padding:10px;gap:6px}.bar{gap:5px}.wrap{width:94%}.panel{padding:16px}.split{gap:14px}.heroText{max-width:69%}.brand{font-size:21px}nav{gap:1px}}
+@media(max-width:820px){
+body{padding-bottom:calc(79px + env(safe-area-inset-bottom));font-size:16px}
+nav{position:fixed;inset:auto 0 0;z-index:3;background:white;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #132e2107}
+nav button{flex:1;flex-direction:column;gap:3px;font-size:14px;min-height:60px;padding:5px 1px;text-align:center}
+.bar{min-height:67px}.wrap{width:min(93%,620px)}.split{grid-template-columns:1fr;margin-top:14px}.panel{border-radius:19px;padding:13px 17px}
+.brand{gap:6px}.logo{width:32px;height:32px}.tools{gap:1px}.tools button{padding:7px 9px}.tools .ico{width:20px}
+main{padding:16px 0 0}.meta{gap:5px;margin-bottom:14px}.meta b{font-size:16px}.meta .ico{width:18px}.demo{font-size:13px}
+.heroText{padding:22px 20px 99px;max-width:100%}.heroText h1{font-size:32px;margin:10px 0}
+.heroText .sub{font-size:16px;margin-bottom:15px}.scene{height:68%;top:auto}
+.hero{border-radius:21px;background:#e5f2ef}.hero:after{background:linear-gradient(180deg,#e5f2ef 32%,#e5f2efdd 44%,#e5f2ef00 69%)}
+.risk{font-size:14px}.risk .ico{width:19px}.primary{padding:11px 17px;min-height:48px}
+h2{font-size:21px}.task b{font-size:17px}.crop{width:48px;height:48px}.crop svg{width:38px;height:38px}.task{gap:11px;padding:15px 0}.link{padding:4px;font-size:15px}.stack h1{font-size:29px}
+dialog{padding:14px 18px 25px}footer{padding-bottom:4px}.line{gap:8px}.resource b{font-size:16px}
+}
+@media(max-width:375px){.brand{font-size:18px}.lang{gap:5px}.tools button{padding:5px}.heroText h1{font-size:28px}.heroText{padding-inline:15px}.panel{padding-inline:13px}.task small{font-size:14px}.logo{width:28px;height:28px}.tools .ico:last-child:not(:first-child){display:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="logo" id="logo"></span>FarmSaathi</div><nav></nav><div class="tools" id="tools"></div></div></header>
+<main class="wrap" id="main"></main>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<script>
+const paths={
+leaf:'M12 21V11M12 17C5 17 3 13 3 8C9 8 12 11 12 17ZM12 12C12 6 15 3 22 3C22 9 18 12 12 12Z',
+home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',plan:'M9 5H5V21H19V5H15M9 3H15V7H9ZM8 14L11 17L16 11',
+chat:'M21 11C21 16 17 20 12 20L8 19L3 21L4 15C0 7 8 1 15 3Q21 5 21 11ZM8 10H16M8 14H13',
+farm:'M2 12Q15 12 22 22M2 16Q9 16 15 22M2 20L7 22M13 14Q17 12 22 12M18 17L22 16M4 9A5 5 0 0 1 14 9M9 1V2M18 5L16 6',
+globe:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M2 12H22M12 2Q4 12 12 22Q20 12 12 2',
+bell:'M9 20Q12 24 15 20M4 17Q6 14 6 10Q6 4 12 4Q18 4 18 10Q18 14 20 17ZM12 4V2',
+pin:'M12 22S4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
+time:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 14',
+down:'M6 9L12 15L18 9',next:'M9 6L15 12L9 18',right:'M4 12H20M14 6L20 12L14 18',close:'M6 6L18 18M6 18L18 6',
+alert:'M10 4Q12 1 14 4L22 18Q23 21 20 21H4Q1 21 2 18ZM12 9V13M12 17V17.2',
+ok:'M4 12L10 18L20 6',water:'M12 2S5 11 5 15A7 7 0 0 0 19 15Q19 11 12 2ZM9 15Q9 17 11 18',
+pump:'M4 21H20M6 21V10H15V21M4 10H17V6H6V10M10 6V3H18M15 12H21V16H19M9 14H12',
+workers:'M13 8A4 4 0 1 1 5 8A4 4 0 1 1 13 8M2 21V19Q2 15 9 15Q16 15 16 19V21M17 5Q23 8 17 12M19 15Q22 16 22 21',
+reset:'M4 11A8 8 0 1 1 6 18M4 4V11H11'}
+const icon=k=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const crops=[
+'<ellipse cx="23" cy="26" rx="17" ry="16" fill="#cb412e"/><ellipse cx="19" cy="25" rx="13" ry="14" fill="#f55b3a"/><path d="M21 14L10 9L19 10L20 3L24 10L34 8L27 14L30 20L22 16L13 20Z" fill="#307047"/><path d="M11 26Q11 22 15 20" fill="none" stroke="#ffb098" stroke-width="3" stroke-linecap="round"/>',
+'<g transform="rotate(26 22 22)"><path d="M22 10V45" stroke="#956314" stroke-width="3"/><path fill="#bf7816" d="M22 13Q14 8 22 0Q30 8 22 13"/>'+[10,18,26].map((y,i)=>'<g transform="translate(22 '+y+')"><path fill="#d6921e" d="M0 12Q-11 12 -10 0Q0 2 0 12"/><path fill="#edb436" d="M0 12Q11 12 10 0Q0 2 0 12"/></g>').join('')+'</g>']
+const crop=i=>'<span class="crop '+(i?'wheat':'')+'"><svg aria-hidden="true" viewBox="0 0 46 46">'+crops[i]+'</svg></span>'
+function landscape(){
+const tree=(x,y,s,c)=>'<g transform="translate('+x+' '+y+') scale('+s+')"><path stroke="#56422c" stroke-width="6" d="M0 0L-2 -35"/><path fill="'+c+'" d="M-24 -20C-39 -25 -34 -47 -23 -49Q-24 -72 -6 -72Q4 -94 18 -66Q32 -68 28 -48C49 -39 36 -8 12 -15Q-14 -7 -24 -20"/><path fill="#ffdb74" opacity=".25" d="M-25 -21Q-41 -31 -23 -49Q-24 -72 -6 -72Q4 -94 18 -66Q1 -64 1 -52Q-14 -45 -8 -36Z"/></g>'
+let hedges='',furrows='',heads=''
+for(let j=0;j<37;j++)hedges+=tree(360+j*23,214+6*Math.sin(j),.19+.18*Math.abs(Math.sin(j*12)),j%2?'#65947a':'#518773')
+for(let j=0;j<13;j++)furrows+='<path fill="'+(j%2?'#659331':'#8cab37')+'" d="M'+(778+j*14)+' 234Q'+(705+j*45)+' 270 '+(390+j*79)+' 380H'+(440+j*79)+'Q'+(720+j*45)+' 270 '+(782+j*14)+' 234"/>'
+for(let j=0;j<30;j++)heads+='<g transform="translate('+(846+j*10)+' 362) rotate('+(-33+Math.cos(j)*18)+') scale('+(0.6+0.6*Math.abs(Math.sin(j)))+')"><path stroke="#e4bd50" stroke-width="2" d="M0 0V-68"/><path fill="'+(j%2?'#ffd879':'#eeb64d')+'" d="M0 -54Q-12 -58 -7 -70L0 -63Q-10 -74 -6 -80L0 -73Q-4 -87 0 -93Q5 -85 1 -74L8 -82Q10 -71 1 -63L9 -69Q9 -58 0 -54"/></g>'
+return '<svg class="scene" aria-hidden="true" viewBox="0 0 1140 350" preserveAspectRatio="xMaxYMax slice">'+
+'<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#afdadd"/><stop offset=".5" stop-color="#fff1c9"/></linearGradient><radialGradient id="glow"><stop stop-color="#fff7bd"/><stop offset="1" stop-color="#ffe2ac" stop-opacity="0"/></radialGradient></defs>'+
+'<path fill="url(#sky)" d="M0 0H1140V350H0Z"/><circle fill="url(#glow)" cx="848" cy="108" r="164"/><circle fill="#fff8cf" cx="848" cy="108" r="48"/>'+
+'<path fill="#fff" opacity=".65" d="M925 78Q930 64 959 65Q980 39 1000 61Q1020 53 1033 74L1098 78ZM556 97Q570 88 585 89Q594 69 614 82Q641 72 650 94L718 97Z"/>'+
+'<g fill="none" stroke="#48665b" stroke-width="3" stroke-linecap="round"><path d="M707 66Q717 65 722 74Q728 63 738 63M748 42Q755 41 758 47Q763 40 768 41M753 93Q760 92 764 99Q767 92 775 91"/></g>'+
+'<path fill="#9ebeb3" d="M0 135Q360 26 600 148L672 119L790 167Q853 132 876 145Q957 95 1003 124Q1100 70 1140 91V219H0Z"/>'+
+'<path fill="#719f94" d="M0 170Q421 47 741 180Q881 133 959 152Q1087 96 1140 130V220H0Z"/>'+
+'<path fill="#c5d292" d="M0 157Q519 136 736 206Q977 191 1140 137V280H0Z"/>'+hedges+
+'<path fill="#e3c24d" d="M0 178Q629 186 1140 232V350H0Z"/><path fill="#a3bd59" d="M610 245Q1029 190 1140 199V350H0Z"/>'+
+tree(973,218,1.5,'#2b725b')+tree(1040,219,.97,'#365d3f')+tree(783,216,.7,'#39795a')+
+'<g><path fill="#e5b980" d="M819 172H945V218H819Z"/><path fill="#fff0ca" d="M819 174L855 144L888 174V218H819Z"/><path fill="#a7492e" d="M809 177L851 138H923L957 177H889L854 148L820 177Z"/><path fill="#db7042" d="M851 138H923L951 170H886Z"/><path fill="#3e5542" d="M843 218V184H861V218ZM901 185H917V200H901ZM925 185H938V200H925Z"/><circle cx="853" cy="166" r="5" fill="#956043"/></g>'+
+tree(802,220,.55,'#506d39')+tree(1101,220,1.97,'#205e4e')+tree(1140,222,1.3,'#266a4c')+
+'<path fill="#bed05a" d="M0 245Q784 217 1140 227V350H0Z"/>'+furrows+
+'<path fill="#447534" d="M0 198Q500 159 935 350H0Z"/><path fill="#7ba446" d="M0 221Q540 191 890 350H0Z"/><path fill="#e5bb51" d="M0 221Q563 217 800 350H0Z"/>'+
+'<path fill="#fff0b1" d="M879 219Q1120 240 807 310L691 350H868Q1170 240 879 219"/>'+
+'<path fill="#376c41" d="M737 350Q908 306 1140 254V350Z"/><path fill="#245e40" d="M747 350Q1080 300 1140 265V350Z"/>'+heads+'</svg>'
+}
+const languages=['English','हिन्दी','मराठी'],codes=['en','hi','mr']
+let l=0, page=0,modal='',done=[false,false],pump=true,litres=8000,asked='',prompt='',read=false,task=0
+try{l=Math.max(0,codes.indexOf(localStorage.getItem('previewLang')))}catch{}
+const t=(...a)=>a[l], $=id=>document.getElementById(id)
+const btn=(action,body,cls='',label='')=>'<button type="button" class="'+cls+'" data-act="'+action+'" '+(label?'aria-label="'+label+'"':'')+'>'+body+'</button>'
+const names=()=>[t('Home','होम','मुख्यपृष्ठ'),t('My plan','मेरी योजना','माझी योजना'),t('Ask','पूछें','विचारा'),t('My farm','मेरा खेत','माझे शेत')]
+const alerts=()=>t('Alerts','सूचनाएँ','सूचना')
+const lang=()=>t('Language','भाषा','भाषा')
+const loc=()=>t('Jaipur, Rajasthan','जयपुर, राजस्थान','जयपूर, राजस्थान')
+const tag=()=>t('Sample farm','नमूना खेत','नमुना शेत')
+const warning=()=>t('High frost risk','पाले का ज़्यादा खतरा','दवबिंदू गोठण्याचा मोठा धोका')
+const windowText=()=>t('2 am – 6 am tomorrow','कल सुबह 2 से 6 बजे तक','उद्या पहाटे 2 ते सकाळी 6')
+const count=()=>done.filter(x=>!x).length
+function tasks(){
+const a=pump?t('Check the pump','पंप जाँचें','पंप तपासा'):t('Check the spare covers','अतिरिक्त कवर जाँचें','जादा आच्छादने तपासा')
+return [a,t('Check available water','उपलब्ध पानी जाँचें','उपलब्ध पाणी तपासा')].map((title,i)=>btn('task'+i,crop(i)+'<span><b>'+title+'</b><small class="'+(done[i]?'done':'')+'">'+[t('Tomato','टमाटर','टोमॅटो'),t('Wheat','गेहूँ','गहू')][i]+' · '+(done[i]?t('Done','पूरा हुआ','पूर्ण'):t('By '+(7+i)+' pm','शाम '+(7+i)+' बजे तक','सायं. '+(7+i)+' पर्यंत'))+'</small></span>'+icon(done[i]?'ok':'next'),'task')).join('')
+}
+function resources(){
+return ['water','pump','workers'].map((key,i)=>'<div class="line resource"><span class="sub"><span class="tile '+key+'">'+icon(key)+'</span>'+[t('Water','पानी','पाणी'),t('Pump','पंप','पंप'),t('Workers','मज़दूर','कामगार')][i]+'</span><b class="'+(i===1&&!pump?'warn':'')+'">'+[litres.toLocaleString('en-IN')+t(' L',' लीटर',' लिटर'),pump?t('Working','चालू','चालू'):t('Broken','खराब','बंद'),'3'][i]+'</b></div>').join('')
+}
+const resourceTitle=()=>t('Farm resources','खेत के संसाधन','शेतातील साधने')
+function heading(title,link='',action=''){return '<div class="line"><h2>'+title+'</h2>'+(link?btn(action,link+icon('next'),'link'):'')+'</div>'}
+function home(){
+return '<section class="hero">'+landscape()+'<div class="heroText"><span class="risk">'+icon('alert')+warning()+'</span><h1>'+t('Frost expected tonight','आज रात पाला पड़ सकता है','आज रात्री दव गोठू शकते')+'</h1><p class="sub">'+icon('time')+windowText()+'</p>'+btn('p1',t('View my plan','मेरी योजना देखें','माझी योजना पहा')+icon('right'),'primary')+'</div></section>'+
+'<div class="split"><section class="panel">'+heading(t('Tonight’s tasks','आज रात के काम','आज रात्रीची कामे'),t('View all','सभी देखें','सर्व पहा'),'p1')+tasks()+'</section><section class="panel">'+heading(resourceTitle(),t('Update','बदलें','बदला'),'edit')+resources()+'</section></div>'
+}
+const issue=()=>pump?t('My pump stopped working','मेरा पंप खराब हो गया है','माझा पंप बंद पडला आहे'):t('My pump is working again','मेरा पंप फिर चल रहा है','माझा पंप पुन्हा चालू आहे')
+const waterMsg=()=>litres===8000?t('Only 1,000 L of water left','सिर्फ़ 1,000 लीटर पानी बचा है','फक्त 1,000 लिटर पाणी उरले आहे'):t('Water is back to 8,000 L','अब 8,000 लीटर पानी है','आता 8,000 लिटर पाणी आहे')
+const hint=()=>t('These are sample tasks. Do not use them as farm advice.','ये उदाहरण हैं। इन्हें खेती की सलाह न मानें।','ही उदाहरणे आहेत. शेतीचा सल्ला म्हणून वापरू नका.')
+const updateChoices=()=>btn('pump',issue()+icon('next'),'choice')+btn('water',waterMsg()+icon('next'),'choice')
+const planTitle=()=>t('Tonight’s plan','आज रात की योजना','आज रातची योजना')
+function details(){
+let s='<div class="stack"><h1>'+[null,planTitle(),t('Ask FarmSaathi','FarmSaathi से पूछें','FarmSaathi ला विचारा'),names()[3]][page]+'</h1>'
+if(page===1) s+='<section class="panel"><div class="line"><h2>'+t('Tasks','काम','कामे')+'</h2><b>'+t(count()+' left',count()+' बाकी',count()+' बाकी')+'</b></div>'+tasks()+'<p class="note">'+hint()+'</p>'+btn('p2',icon('chat')+t('Report a problem','समस्या बताएँ','अडचण सांगा'),'outline')+'</section>'
+if(page===2)s+='<section class="panel"><p class="bubble">'+t('What changed on your farm?','आपके खेत में क्या बदला है?','तुमच्या शेतात काय बदलले?')+'</p>'+(asked?'<p class="bubble mine">'+asked[l]+'</p><p class="bubble">'+t('Sample farm updated. Check the plan again.','नमूना खेत अपडेट हो गया। योजना फिर से देखें।','नमुना शेत बदलले. योजना पुन्हा पहा.')+'</p>'+btn('p1',planTitle()+icon('right'),'primary'):'')+'<p class="small" style="margin-top:18px">'+t('Choose a sample message','एक नमूना संदेश चुनें','एक नमुना संदेश निवडा')+'</p>'+updateChoices()+'</section>'
+if(page===3)s+='<section class="panel">'+heading(t('My plots','मेरे खेत','माझे भूखंड'))+'<p class="sub" style="margin:20px 0">'+crop(0)+t('Tomato · 3 acres','टमाटर · 3 एकड़','टोमॅटो · 3 एकर')+'</p><p class="sub">'+crop(1)+t('Wheat · 4 acres','गेहूँ · 4 एकड़','गहू · 4 एकर')+'</p></section><section class="panel">'+heading(resourceTitle(),t('Update','बदलें','बदला'),'edit')+resources()+'</section>'
+return s+'</div>'
+}
+const sheet=$('sheet')
+function showDialog(type){
+modal=type
+let title='',body=''
+if(type==='language'){
+title='Language · भाषा'
+body=languages.map((x,i)=>btn('lang'+i,'<span lang="'+codes[i]+'">'+x+'</span>'+(i===l?icon('ok'):''),'choice '+(i===l?'selected':''))).join('')
+}else if(type==='alerts'){
+title=alerts()
+body='<p class="sub warn">'+icon('alert')+'<b>'+warning()+'</b></p><p>'+windowText()+'</p>'+btn('p1',planTitle()+icon('right'),'primary')
+}else if(type==='edit'){
+title=t('What changed?','क्या बदला है?','काय बदलले?')
+body=updateChoices()
+}else if(type==='confirm'){
+title=t('Save this change?','यह बदलाव सहेजें?','हा बदल जतन करायचा?')
+let diff=prompt==='pump'?(pump?t('Working → Broken','चालू → खराब','चालू → बंद'):t('Broken → Working','खराब → चालू','बंद → चालू')):(litres===8000?'8,000 → 1,000':'1,000 → 8,000')+t(' L',' लीटर',' लिटर')
+body='<p>'+(prompt==='pump'?issue():waterMsg())+'</p><p class="note"><b>'+diff+'</b></p><p>'+t('Everything else stays the same.','बाकी जानकारी नहीं बदलेगी।','इतर माहिती बदलणार नाही.')+'</p><div class="actions">'+btn('close',t('Cancel','रद्द करें','रद्द करा'),'outline')+btn('save',t('Save','सहेजें','जतन करा'),'primary')+'</div>'
+}else{
+title=planTitle()
+body=tasks().split('</button>')[task].replace(/^<button[^>]*>/,'<div class="task" style="display:flex;align-items:center">').replace(/<svg aria-hidden="true" class="ico".*$/,'')+'</div><p>'+hint()+'</p><div class="actions">'+btn('p2',t('Problem?','कोई समस्या?','अडचण?'),'outline')+btn('toggle',done[task]?t('Undo','वापस लें','मागे घ्या'):t('Mark done','पूरा हुआ','पूर्ण झाले'),'primary')+'</div>'
+}
+sheet.innerHTML='<div class="line"><h2 id="sheetTitle">'+title+'</h2>'+btn('close',icon('close'),'',t('Close','बंद करें','बंद करा'))+'</div>'+body
+if(!sheet.open)sheet.showModal()
+}
+function render(){
+document.documentElement.lang=codes[l]
+$('logo').innerHTML=icon('leaf')
+document.querySelector('nav').innerHTML=names().map((name,i)=>btn('p'+i,icon(['home','plan','chat','farm'][i])+name).replace('<button ',i===page?'<button aria-current="page" ':'<button ')).join('')
+$('tools').innerHTML=btn('language',icon('globe')+languages[l]+icon('down'),'lang',lang()+' · '+languages[l])+btn('alerts',icon('bell'),'bell '+(read?'':'dot'),alerts())
+$('main').innerHTML='<div class="meta"><div class="sub">'+icon('pin')+'<b>'+loc()+'</b></div><span class="demo">'+tag()+'</span></div>'+(page===0?home():details())+'<footer><small>'+t('Design preview · Offline','डिज़ाइन नमूना · ऑफ़लाइन','डिझाइन नमुना · ऑफलाइन')+'</small>'+btn('reset',icon('reset')+t('Reset','रीसेट','रीसेट'))+'</footer>'
+}
+document.addEventListener('click',e=>{
+const el=e.target.closest('[data-act]')
+if(!el)return
+const a=el.dataset.act
+if(a==='language'||a==='edit')return showDialog(a)
+if(a==='alerts'){read=true;el.classList.remove('dot');return showDialog(a)}
+if(a.startsWith('task')){task=Number(a.at(-1));return showDialog('task')}
+if(['pump','water'].includes(a)){prompt=a;return showDialog('confirm')}
+if(sheet.open)sheet.close()
+if(a==='close')return
+if(a.startsWith('lang')){
+l=Number(a.at(-1));try{localStorage.setItem('previewLang',codes[l])}catch{}
+}else if(a==='save'){
+const prev=l
+asked=languages.map((_,i)=>{l=i;return prompt==='pump'?issue():waterMsg()})
+l=prev
+if(prompt==='pump'){pump=!pump;done[0]=false}else{litres=litres===8000?1000:8000;done[1]=false}
+page=2
+}else if(a==='toggle'){done[task]=!done[task]}
+else if(a==='reset'){page=0;done=[false,false];pump=true;litres=8000;asked='';read=false}
+else if(/^p[0-3]$/.test(a)){page=Number(a[1])}
+render()
+if(a==='toggle')document.querySelector('[data-act="task'+task+'"]').focus({preventScroll:true})
+else if(a.startsWith('lang'))document.querySelector('.lang').focus({preventScroll:true})
+else {window.scrollTo(0,0);let h=document.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true})}
+})
+render()
+</script>
+</body>
+</html>
