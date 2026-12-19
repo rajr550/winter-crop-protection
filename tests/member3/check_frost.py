@@ -4,10 +4,11 @@ import json
 import tempfile
 import unittest
 from contextlib import ExitStack
+from datetime import datetime, timedelta, timezone
 
 from pydantic import ValidationError
 
-from frost_review import ROOT, RUN, Scenario, opened, review
+from frost_review import ROOT, RUN, Scenario, opened, review, review_snapshot, worker_snapshot
 
 
 class FrostReview(unittest.TestCase):
@@ -99,3 +100,54 @@ class FrostReview(unittest.TestCase):
             self.assertEqual(
                 self.run_case(0, resources=materials, question=question)["options"][0]["id"], first
             )
+
+    def test_repository_snapshots(self):
+        for name, count in (("member3", 1), ("combined", 2)):
+            raw = json.loads((ROOT / f"examples/{name}-request.json").read_text("utf8"))
+            s = worker_snapshot(raw)
+            result = review_snapshot(self.db, self.encoder, s, datetime.now(timezone.utc))
+            self.assertEqual(len(result["plots"]), count)
+            self.assertFalse(result["publishable"])
+            if count == 2:
+                self.assertIn("gap", result["plots"][0])
+            tomato = result["plots"][-1]["evidence"]
+            self.assertEqual(tomato["references"][0]["id"], "tomato-foliage")
+            self.assertFalse(tomato["options"])
+            self.assertFalse(tomato["scenario"]["frost_warning"])
+            self.assertNotIn("previous_tasks", json.dumps(result))
+            self.assertNotIn("farm_id", json.dumps(result))
+
+    def test_worker_payload_and_weather(self):
+        from intelligence.validation.models import Snapshot
+
+        from agent.tools import advisor_payload
+
+        raw = json.loads((ROOT / "examples/member3-request.json").read_text("utf8"))
+        now = datetime.now(timezone.utc)
+        raw["risk"].update(
+            expected_start=now + timedelta(hours=1), expected_end=now + timedelta(hours=2)
+        )
+        raw["weather"].update(
+            source="unit fixture",
+            updated_at=now,
+            hourly_forecast=[
+                dict(time=now + timedelta(hours=h), temperature_c=t) for h, t in [(1, 0.5), (2, 0)]
+            ],
+        )
+        s = Snapshot.model_validate(advisor_payload(raw))
+
+        def plot():
+            return review_snapshot(self.db, self.encoder, s, now)["plots"][0]["evidence"]
+
+        r = plot()
+        self.assertTrue(r["scenario"]["frost_warning"])
+        self.assertEqual(r["scenario"]["minimum_c"], 0)
+        self.assertNotIn("cover", r["scenario"]["resources"])
+        s.resources.resources.protective_cover_acres = 3
+        self.assertIn("cover", plot()["scenario"]["resources"])
+        self.assertFalse(plot()["options"])  # No confirmation of monitoring in v1.
+        s.weather.stale = True
+        self.assertFalse(plot()["scenario"]["frost_warning"])
+        s.weather.farm_id = s.risk.assessment_id
+        with self.assertRaisesRegex(ValueError, "Farm mismatch"):
+            plot()

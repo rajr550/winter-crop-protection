@@ -12,6 +12,8 @@ From the repository root on this laptop in PowerShell, run
 ~~~powershell
 $py = ".\.venv\staging\Scripts\python.exe"
 & $py -B -X utf8 frost_review.py --case examples/frost_review.json
+& $py -B -X utf8 frost_review.py --snapshot examples/combined-request.json
+& $py -B -X utf8 frost_review.py --snapshot examples/member3-request.json
 & $py -B -X utf8 frost_review.py --audit
 & $py -B -X utf8 -m pytest -q tests/member3/check_frost.py
 & $py -B -X utf8 -m pytest -q tests/member3
@@ -35,6 +37,30 @@ A resource label means the operator confirms availability for the relevant area.
 The field `minimum_c` is a forecast for `before` and an observation for `after`.
 The warning is an input from the caller. This tool does not forecast weather.
 Options are alternatives, not a schedule to execute together.
+
+## Review a Member 2 request
+
+Use `--snapshot` with a local advisor v1 request. The CLI uses Member 2's
+[payload filter](../../../agent/tools.py) for full task history and validates
+the [advisor schema](../validation/models.py). It checks matching farm IDs and
+the existing forecast window and plot risk logic. It reports each plot separately.
+It never allocates the same farm inventory across multiple plots or sends the
+request to a remote service. Use fictional or de-identified fixtures for testing.
+
+The combined example contains wheat seedlings and fruiting tomato in Jaipur.
+The first plot returns a stage gap. The second retrieves foliage evidence.
+Both stay unpublished because the forecast is simulated and no district rule
+is approved. In the single tomato example, two acres of cover cannot cover
+three acres. Pump availability alone cannot establish irrigation readiness.
+The v1 payload lacks monitoring, drainage and other confirmations, so the
+current catalogue can return references and withheld reasons with no options.
+Use `--case` to study those missing conditions independently. The English
+review is internal even when the request asks for Hindi or Marathi.
+
+The worker's signed guidance, optimization and evidence endpoints still accept
+only their existing contracts. Never use this report as an API proposal or PWA
+message. The Phase 4 simulation release and isolated review index have different
+approval rules and database lifecycles.
 
 ## Evidence and decisions
 
