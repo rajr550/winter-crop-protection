@@ -34,7 +34,8 @@ const row=(key,value)=>'<div class="line"><b>'+key+'</b><strong>'+value+'</stron
 function riskWindow(){
  const risk=data.risk
  if(!risk?.expected_start||!risk.expected_end)return ''
- const day=risk.expected_start.slice(0,10)!==risk.expected_end.slice(0,10)
+ const istDay=x=>new Date(x).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})
+ const day=istDay(risk.expected_start)!==istDay(risk.expected_end)
  return '<div class="time">'+icon('time')+stamp(risk.expected_start)+' – '+stamp(risk.expected_end,day)+' IST</div>'
 }
 function home(){
@@ -42,7 +43,7 @@ function home(){
  let heading=t('Risk unavailable','जोखिम अज्ञात','धोका अज्ञात')
  if(frost&&w&&!w.stale)heading=t('Frost <span>warning</span>','पाले की चेतावनी','दव गोठण्याचा इशारा')
  const risk=frost?.risk==='HIGH'?t('High risk','बड़ा खतरा','मोठा धोका'):esc(frost?.risk)
- return '<div class="eyebrow">'+icon('alert')+risk+' · '+esc(w?.temperature_c)+' °C</div><h1>'+heading+'</h1>'+riskWindow()+button('p1',t('View my plan','मेरी योजना देखें','माझी योजना पहा')+icon('right'),'go')+'<small>'+sim()+' · '+stamp(w?.updated_at)+' IST</small>'
+ return '<div class="eyebrow">'+icon('alert')+risk+' · '+esc(w?.temperature_c)+' °C</div><h1>'+heading+'</h1>'+riskWindow()+button('p1',t('View my plan','मेरी योजना देखें','माझी योजना पहा')+icon('right'),'go')+button('problems',report(),'report')+'<small>'+sim()+' · '+stamp(w?.updated_at)+' IST</small>'
 }
 let notice=''
 let draft='',sending=false,error='',generation=0
@@ -62,24 +63,111 @@ function plan(){
  return (p.status==='SUPERSEDED'&&p.tasks.some(task=>task.status==='INFEASIBLE')?button('replan',t('Find another option','दूसरा विकल्प खोजें','दुसरा पर्याय शोधा'),'go'):'')+'<small>'+sim()+' · v'+esc(p.version)+'</small>'+p.tasks.map((task,i)=>{
  const plot=data.farm.plots.find(x=>x.plot_id===task.plot_id)
  const actions=p.status==='ACTIVE'&&task.status==='PENDING'?button('done'+i,icon('ok')+done(),'go')+button('block'+i,blocked()):''
- return '<article>'+row(crop(plot?.crop),statusText(task.status))+'<p><b>'+esc(task.action)+'</b></p><small>'+stamp(task.deadline)+' IST</small><details><summary>'+t('Why and what you need','कारण और ज़रूरतें','कारण आणि गरजा')+'</summary><p>'+esc(task.reason)+'</p>'+fields(task.required_resources)+'</details>'+actions+'</article>'
+ return '<article>'+row(crop(plot?.crop),statusText(task.status))+'<p><b>'+taskName(task)+'</b></p><small>'+stamp(task.deadline)+' IST</small><details><summary>'+t('Why and what you need','कारण और ज़रूरतें','कारण आणि गरजा')+'</summary><p>'+taskReason(task)+'</p>'+fields(task.required_resources)+'</details>'+actions+'</article>'
  }).join('')+button('p2',icon('chat')+titles()[2])+button('reload',icon('reset')+retry())
 }
 function farm(){
  return data.farm.plots.map(x=>row(crop(x.crop),esc(x.area_acres)+t(' acres',' एकड़',' एकर'))).join('')+
  fields(data.resources.resources)+button('edit',t('Update resources','संसाधन बदलें','साधने बदला'),'go')
 }
+const report=()=>t('Report a problem','समस्या बताएँ','अडचण सांगा')
+const nextStep=()=>t('What should I do?','अब क्या करूँ?','आता काय करू?')
+const taskName=task=>{
+ const rule=task.references?.[0]?.grounding?.rule
+ if(rule==='tomato_pump'||/pump|पंप/i.test(task.action))return t('Check the pump','पंप जाँचें','पंप तपासा')
+ if(rule==='tomato_manual'||/manual|हाथ|हाताने/i.test(task.action))return t('Inspect the tomatoes by hand','टमाटर की हाथ से जाँच करें','टोमॅटो हाताने तपासा')
+ return l===0&&/[\u0900-\u097f]/.test(task.action)?'Check this plot':esc(task.action)
+}
+function taskReason(task){
+ const mins=task.reason?.match(/(\d+)\s*(?:min|मिन|मिनिट)/i)?.[1]
+ return t('This plot has high frost risk.','इस खेत में पाले का खतरा ज़्यादा है।','या शेतात दव गोठण्याचा धोका जास्त आहे.')+(mins?' '+t('Allow '+mins+' minutes.',mins+' मिनट रखें.',mins+' मिनिटे ठेवा.'):'')
+}
+function nextAction(){
+ const task=data.plan?.status==='ACTIVE'&&data.plan.tasks.find(x=>x.status==='PENDING')
+ if(!task)return t('No pending task. Check your plan for updates.','कोई काम बाकी नहीं। योजना देखें।','काम बाकी नाही. योजना पहा.')
+ return '<b>'+taskName(task)+'</b><br>'+t('By ','समय ','वेळ ')+stamp(task.deadline)+' IST'
+}
+const issues=()=>[
+ ['pump',data.resources.resources.pump_available?t('Pump stopped','पंप खराब','पंप बंद'):t('Pump fixed','पंप ठीक हुआ','पंप दुरुस्त')],
+ ['water_litres',t('Less water','पानी कम है','पाणी कमी आहे')],
+ ['workers',t('Fewer workers','मज़दूर कम हैं','कामगार कमी आहेत')],
+ ['electricity_hours',t('Power cut','बिजली गई','वीज गेली')],
+ ['budget_inr',t('Less money','बजट कम है','बजेट कमी आहे')],
+ ['protective_cover_acres',t('Fewer covers','कवर कम हैं','आच्छादन कमी आहे')],
+ ['time',t('Less time','समय कम है','वेळ कमी आहे')],
+ ['equipment',t('Equipment failed','उपकरण खराब','उपकरण बंद')],
+ ['blocked',t('Can’t finish a task','काम नहीं हो रहा','काम जमत नाही')],
+ ['other',t('Something else','कुछ और','इतर अडचण')]]
+function issuePicker(){
+ return '<h2>'+report()+'</h2><div class="choices">'+issues().map(([k,n])=>button('issue-'+k,n+icon('right'))).join('')+'</div>'
+}
+const machines=()=>[['tractor','ट्रैक्टर','ट्रॅक्टर'],['sprayer','स्प्रेयर','फवारणी यंत्र'],['generator','जनरेटर','जनरेटर'],['heater','हीटर','हीटर'],['irrigation line','सिंचाई लाइन','सिंचन नळी']]
+function issue(k){
+ if(data.pending){page=2;render();return}
+ if(k==='pump')return send(data.resources.resources.pump_available?'pump failed':'pump restored')
+ if(k==='equipment')return modal('<h2>'+issues()[7][1]+'</h2>'+machines().map((m,i)=>button('machine'+i,t(...m))).join(''))
+ if(k==='blocked'||k==='other'){page=k==='other'?2:1;render();$('draft')?.focus();return}
+ const time=k==='time'
+ const title=time?t('How many minutes do you have?','कितने मिनट हैं?','किती मिनिटे आहेत?'):fieldName(k)
+ return modal('<h2>'+title+'</h2>'+(time?'':row(t('Current total','अभी','सध्या'),value(data.resources.resources[k])))+
+ '<form id="stock"><input type="hidden" id="field" value="'+k+'"><label for="amount">'+(time?t('Minutes','मिनट','मिनिटे'):t('New total available','अब कुल कितना है?','आता एकूण किती आहे?'))+'</label><input type="number" inputmode="decimal" id="amount" required min="'+(time?1:0)+'" step="'+(time||k==='workers'?1:'any')+'" max="'+(time?10080:99999999)+'"><button class="go">'+(time?t('Adjust plan','योजना बदलें','योजना बदला'):t('Review change','बदलाव देखें','बदल तपासा'))+'</button></form>')
+}
+function shortReply(){
+ const latest=data.latest||{}
+ const original=data.messages.at(-1)
+ const content=original?.content||''
+ if(data.pending)return ''
+ if(latest.intent==='confirmation'&&!latest.accepted)return t('Cancelled. Nothing changed.','कोई बदलाव नहीं हुआ।','काहीही बदलले नाही.')
+ if(latest.intent==='resources')return fields(data.resources.resources)
+ if(latest.intent==='weather')return '<b>'+esc(data.dash.weather?.temperature_c)+' °C</b> · '+t('Test temperature','परीक्षण तापमान','चाचणी तापमान')+'<br>'+stamp(data.dash.weather?.updated_at)+' IST'
+ if(latest.intent==='risk')return '<b>'+esc(data.dash.weather?.temperature_c)+' °C</b> · '+t('Frost risk','पाले का खतरा','दव गोठण्याचा धोका')+riskWindow()
+ if(latest.intent==='clarify'||latest.intent==='help')return t('I need a little more detail. Try “I have 2 workers left” or choose a problem below.','थोड़ा और बताएँ या नीचे समस्या चुनें।','अधिक माहिती द्या किंवा खाली अडचण निवडा.')
+ if(latest.intent==='explain')return data.plan?.tasks?.find(x=>x.status==='PENDING')?taskReason(data.plan.tasks.find(x=>x.status==='PENDING')):nextAction()
+ if(latest.intent==='preview')return t('This is a what-if question. Your farm has not changed.','यह केवल अनुमान है। खेत नहीं बदला।','हा फक्त अंदाज आहे. शेत बदलले नाही.')
+ if(original?.plan_version===data.plan?.version||!latest.message_id)return nextAction()
+ if(original?.language===codes[l]&&!(l===0&&/[\u0900-\u097f]/.test(content)))return esc(content.split('\n').slice(0,2).join('\n'))
+ return t('Check the current plan or ask again in English.','योजना देखें या हिंदी में फिर पूछें।','योजना पहा किंवा मराठीत पुन्हा विचारा.')
+}
+const latestFallback=()=>data.latest?.source==='fallback'
 function ask(){
  const pending=data.pending
- const log=data.messages.filter(m=>m.content).map(m=>'<div class="msg '+(m.type==='USER_MESSAGE'?'mine':'')+'">'+esc(m.content)+'</div>').join('')
+ const engine=latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
  const review=pending?'<article><b>'+t('Save this change?','बदलाव सहेजें?','बदल जतन करा?')+'</b>'+Object.entries(pending.change).map(([k,v])=>row(fieldName(k),value(data.resources.resources[k])+' → '+value(v))).join('')+button('accept',yes(),'go')+button('reject',no())+'</article>':''
- return '<small>'+t('Test farm · Local commands only','परीक्षण · केवल स्थानीय कमांड','चाचणी · फक्त स्थानिक कमांड')+'</small><div id="log" tabindex="0">'+log+'</div>'+review+
- (pending?'':'<div class="chips">'+button('pump',pump()+' · '+available(!data.resources.resources.pump_available))+button('weather',t('Weather','मौसम','हवामान'))+button('resources',t('Resources','संसाधन','साधने'))+button('replan',t('Replan','नई योजना','नवी योजना'))+'</div><form id="chat"><input id="draft" required maxlength="2000" autocomplete="off" aria-label="'+titles()[2]+'" placeholder="'+t('Try “water 1000 L”','जैसे “पानी 1000 लीटर”','उदा. “पाणी 1000 लिटर”')+'"><button aria-label="'+t('Send','भेजें','पाठवा')+'">'+icon('right')+'</button></form>')+button('p1',titles()[1]+icon('right'))
+ const previous=data.messages.filter(m=>m.type==='USER_MESSAGE'&&m.content).at(-1)
+ const prompt=previous&&previous.language===codes[l]&&!(l===0&&/[\u0900-\u097f]/.test(previous.content))?'<div class="msg mine">'+esc(previous.content)+'</div>':''
+ const entry='<form id="chat"><input id="draft" required maxlength="600" autocomplete="off" aria-label="'+titles()[2]+'" placeholder="'+t('Ask about your farm…','खेत के बारे में पूछें…','शेताबद्दल विचारा…')+'"><button aria-label="'+t('Send','भेजें','पाठवा')+'">'+icon('right')+'</button></form>'
+ return '<small>'+engine+'</small>'+prompt+(pending?review:'<div class="msg">'+shortReply()+'</div>'+entry+'<div class="chips">'+button('problems',report(),'go')+button('weather',t('Weather','मौसम','हवामान'))+button('resources',t('Resources','संसाधन','साधने'))+button('replan',t('New plan','नई योजना','नवी योजना'))+'</div>')+
+ button('p1',titles()[1]+icon('right'))+button('history',t('Original replies','मूल जवाब','मूळ उत्तरे'))
+}
+function canNotify(){
+ return 'Notification' in window && 'ServiceWorkerRegistration' in window && 'serviceWorker' in navigator && 'showNotification' in ServiceWorkerRegistration.prototype
+}
+async function localAlert(test=false){
+ if(!canNotify())return
+ const next=data?.notices?.find(x=>!x.acknowledged_at)
+ if(!test&&(!next||localStorage.getItem('alerts')!=='on'||localStorage.getItem('shown')===next.notification_id))return
+ try{
+  const permission=test?await Notification.requestPermission():Notification.permission
+  if(permission!=='granted'){
+   if(test)modal(t('Notifications are off. You can still use the bell.','सूचनाएँ बंद हैं। आप घंटी देख सकते हैं।','सूचना बंद आहेत. घंटी पहा.'))
+   return
+  }
+  const sw=await navigator.serviceWorker.ready
+  await sw.showNotification(sim(),{
+   body:test?t('Test alert only. Your farm is unchanged.','परीक्षण सूचना। खेत में बदलाव नहीं।','चाचणी सूचना. शेतात बदल नाही.'):t('Simulated frost warning. Open your plan.','परीक्षण चेतावनी। योजना देखें।','चाचणी इशारा. योजना पहा.'),
+   tag:'farm-demo',icon:'/192.png'
+  })
+  if(next)localStorage.setItem('shown',next.notification_id)
+  if(test){
+   localStorage.setItem('alerts','on')
+   modal(t('Test sent. New test alerts can appear while the app is open.','परीक्षण भेजा। ऐप खुला रहने पर सूचनाएँ मिलेंगी।','चाचणी पाठवली. ॲप उघडे असताना सूचना मिळतील.'))
+  }
+ }catch{if(test)modal(t('Device notification unavailable.','सूचना उपलब्ध नहीं।','सूचना उपलब्ध नाही.'))}
 }
 function inbox(){
  const items=data?.notices||[]
- return '<h2>'+t('Alerts','सूचनाएँ','सूचना')+'</h2>'+items.map((n,i)=>'<article><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+stamp(n.created_at)+' IST</small>'+(n.acknowledged_at?icon('ok'):button('ack'+i,t('Mark read','पढ़ लिया','वाचले')) )+'</article>').join('')+
- '<p>'+sim()+' · '+t('No live device alerts','लाइव अलर्ट नहीं','प्रत्यक्ष सूचना नाहीत')+'</p>'+button('reload',retry())+(install?button('install',t('Install app','ऐप इंस्टॉल करें','ॲप इन्स्टॉल करा')):'')
+ return '<h2>'+t('Alerts','सूचनाएँ','सूचना')+'</h2>'+items.map((n,i)=>'<article><b>'+t('Frost warning','पाले की चेतावनी','दव गोठण्याचा इशारा')+'</b><p>'+t('Check your plan before the frost window.','पाले से पहले योजना देखें।','दव गोठण्यापूर्वी योजना पहा.')+'</p><small>'+stamp(n.created_at)+' IST</small>'+(n.acknowledged_at?icon('ok'):button('ack'+i,t('Mark read','पढ़ लिया','वाचले')) )+'</article>').join('')+
+ (canNotify()?(localStorage.getItem('alerts')==='on'?button('mute',t('Stop test alerts','सूचनाएँ रोकें','सूचना थांबवा')):button('notify',t('Enable & test notifications','सूचनाएँ चालू करके जाँचें','सूचना सुरू करून तपासा'))):'')+'<p>'+sim()+' · '+t('No live device alerts','लाइव अलर्ट नहीं','प्रत्यक्ष सूचना नाहीत')+'</p>'+button('reload',retry())+(install?button('install',t('Install app','ऐप इंस्टॉल करें','ॲप इन्स्टॉल करा')):'')
 }
 function editStock(){
  const options=Object.keys(data.resources.resources).filter(k=>k!=='pump_available')
@@ -90,7 +178,7 @@ async function mutate(body){
  if(sending)return
  sending=true;generation++;error='';notice='';render()
  try{
-  const res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,key:crypto.randomUUID()}),signal:AbortSignal.timeout(60000)})
+  const res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,key:crypto.randomUUID()}),signal:AbortSignal.timeout(120000)})
   if(!res.ok)throw Error()
   data=await res.json();offline=false
   if(body.action==='chat')draft=''
@@ -112,7 +200,7 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='stock'){
   const k=$('field').value,v=$('amount').value
   $('modal').close()
-  send(({water_litres:'water '+v+' L',workers:'workers '+v,budget_inr:'budget '+v+' inr',electricity_hours:'electricity '+v+' h',protective_cover_acres:'covers '+v+' acres'})[k])
+  send(({time:'time '+v+' min',water_litres:'water '+v+' L',workers:'workers '+v,budget_inr:'budget '+v+' inr',electricity_hours:'electricity '+v+' h',protective_cover_acres:'covers '+v+' acres'})[k])
  }
 })
 function render(){
@@ -146,7 +234,7 @@ async function refresh(){
  try{
   const res=await fetch('/snapshot',{signal:AbortSignal.timeout(9000)})
   if(!res.ok)throw Error()
-  const next=await res.json();if(token!==generation)return;data=next;offline=false;error=''
+  const next=await res.json();if(token!==generation)return;data=next;offline=false;error='';localAlert()
  }catch{if(token===generation){data=null;offline=true}}
  finally{busy=false;if(token===generation)render()}
 }
@@ -157,6 +245,12 @@ document.addEventListener('click',async event=>{
  $('modal').close()
  if(id==='close')return
  if(id==='lang')return modal(languages.map((x,i)=>button('l'+i,x)).join(''))
+ if(id==='history')return modal('<h2>'+t('Original replies','मूल जवाब','मूळ उत्तरे')+'</h2>'+data.messages.filter(m=>m.content).slice(-10).reverse().map(m=>'<p lang="'+esc(m.language)+'">'+esc(m.content)+'</p>').join(''))
+ if(id==='problems')return data.pending?(page=2,render()):modal(issuePicker())
+ if(id.startsWith('issue-'))return issue(id.slice(6))
+ if(id.startsWith('machine'))return send(machines()[+id.at(-1)][0]+' failed')
+ if(id==='notify')return localAlert(true)
+ if(id==='mute'){localStorage.removeItem('alerts');return modal(inbox())}
  if(id==='info')return modal(inbox())
  if(id.startsWith('ack'))return mutate({action:'ack',id:data.notices[+id.slice(3)].notification_id})
  if(id==='edit')return data.pending?(page=2,render()):modal(editStock())
@@ -165,7 +259,7 @@ document.addEventListener('click',async event=>{
  if(/^(done|block)/.test(id)){
   const task=data.plan.tasks[+id.replace(/\D/g,'')]
   const ok=id.startsWith('done')
-  return modal('<h2>'+(ok?done():blocked())+'</h2><b>'+esc(task.action)+'</b>'+(ok?fields(task.required_resources):'')+button('apply:'+task.task_id+':'+data.plan.version+':'+(ok?'COMPLETED':'INFEASIBLE'),yes(),'go'))
+  return modal('<h2>'+(ok?done():blocked())+'</h2><b>'+taskName(task)+'</b>'+(ok?fields(task.required_resources):'')+button('apply:'+task.task_id+':'+data.plan.version+':'+(ok?'COMPLETED':'INFEASIBLE'),yes(),'go'))
  }
  if(id.startsWith('apply:')){
   const [,tid,version,status]=id.split(':')
@@ -191,6 +285,7 @@ window.addEventListener('beforeinstallprompt',e=>{install=e})
 window.addEventListener('appinstalled',()=>{install=null})
 window.addEventListener('online',refresh)
 window.addEventListener('offline',refresh)
-setInterval(()=>{if(!document.hidden&&!$('modal').open&&page!==2)refresh()},60000)
+setInterval(()=>{if(!$('modal').open&&page!==2)refresh()
+ else if(!sending&&localStorage.getItem('alerts')==='on')localAlert()},60000)
 render();refresh()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')

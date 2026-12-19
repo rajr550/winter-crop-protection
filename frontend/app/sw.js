@@ -1,4 +1,4 @@
-const key='farmsaathi-shell-v2'
+const key='farmsaathi-shell-v4'
 const files=['/','/index.html','/style.css','/app.js','/manifest.webmanifest','/192.png','/512.png','/farm.webp','/farm.bundle.js']
 self.addEventListener('install',event=>event.waitUntil(caches.open(key).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -15,5 +15,13 @@ self.addEventListener('fetch',event=>{
    if(res.ok)await cache.put(url.pathname,res.clone())
    return res
   }catch{return cache.match(url.pathname)}
+ })())
+})
+self.addEventListener('notificationclick',event=>{
+ event.notification.close()
+ event.waitUntil((async()=>{
+  const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+  if(tabs.length)return tabs[0].focus()
+  return self.clients.openWindow('/')
  })())
 })

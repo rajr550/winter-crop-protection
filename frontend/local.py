@@ -45,8 +45,26 @@ os.environ.update(HF_HUB_OFFLINE="1", AWS_EC2_METADATA_DISABLED="true")
 from phase4 import Joint, API, Measured
 from test_phase2 import Double
 from test_phase3 import checkpoint
+from understand import FarmRouter
+from intelligence.retrieval.local_models import FILES
+import hashlib
 
-HOST = "127.0.0.1:4173"
+
+def verified_chat_model():
+    folder = root / ".phase2-models"
+    for name in ("cpu/llama-completion.exe", "qwen.gguf"):
+        path = folder / name
+        if not path.is_file():
+            return None
+        with path.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != FILES[name]:
+                raise RuntimeError("Local chat model verification failed")
+    return folder
+
+
+PORT = 4174 if "--preview" in sys.argv else 4173
+HOST = f"127.0.0.1:{PORT}"
+latest = {"intent": "plan"}
 lock = threading.Lock()
 pending = None
 receipts = {}
@@ -74,6 +92,9 @@ def state():
         messages=history(),
         pending=pending,
         model=models.model,
+        chat_model="Qwen2.5 1.5B" if router.folder else None,
+        chat_calls=router.calls,
+        latest=latest,
     )
 
 
@@ -115,6 +136,13 @@ def change(body, key):
     else:
         raise ValueError()
     reply = p.consume("USER_MESSAGE")
+    latest.clear()
+    latest.update(
+        intent=router.last if action == "chat" else "confirmation",
+        source=router.source if action == "chat" else "commands",
+        accepted=body.get("accepted"),
+        message_id=reply["message_id"],
+    )
     pending = reply if reply["type"] == "CONFIRMATION_REQUEST" else None
     drain()
     if p.sql("SELECT count(*) FROM outbox_events WHERE destination='SQS' AND state='PENDING'"):
@@ -191,8 +219,17 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Phase 4 requires assertions enabled")
     models = Measured() if "--models" in sys.argv else Double()
-    with ThreadingHTTPServer(("127.0.0.1", 4173), App) as server, Joint().running(models) as p:
+    router = FarmRouter(verified_chat_model())
+    with ThreadingHTTPServer(("127.0.0.1", PORT), App) as server, Joint().running(models) as p:
+        profile = p.call(API + "/farmers/me")
+        p.call(
+            API + "/farmers/me",
+            "PUT",
+            dict(name=profile["name"], preferred_language="en", location=profile["location"]),
+        )
         checkpoint(p)
+        for consumer in p.consumers:
+            consumer.router = router
         state()
         print("http://" + HOST, flush=True)
         try:

@@ -11,34 +11,42 @@ uv venv .venv-pwa --python 3.12
 uv pip install --python .venv-pwa/Scripts/python.exe -r requirements-phase2.txt
 npm.cmd ci --prefix frontend/design
 npm.cmd run build --prefix frontend/design
+.\prepare-phase2.ps1
 ~~~
 
-For each session, run this single command. Stop any old PWA server on port 4173 first. There is no separate Phase 3 process.
+The last setup step downloads and verifies about 1.2 GB of local model files. Run the command below for each new session. The preview port lets an older 4173 session stay open.
 
 ~~~powershell
-.\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py
+.\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py --preview --models
 ~~~
 
-Wait until the URL prints. Open [FarmSaathi](http://127.0.0.1:4173/) in Chrome. Use the install control in the address bar. Keep the terminal running. Ctrl+C stops the pilot. A restart creates a fresh disposable database and resets the farmer's actions.
+Wait until the URL prints. Open [FarmSaathi](http://127.0.0.1:4174/) in Chrome. Use the install control in the address bar. Keep the terminal running. Ctrl+C stops the pilot. A restart creates a fresh disposable database and resets the farmer's actions.
 
 ## Try the shared workflow
 
 1. Open the bell and mark the test warning read. View the initial pump task in My plan. The fixture starts at plan v3 and resource version 5.
-2. In Ask choose the pump change. Cancel once, then try again and confirm. Check that My farm shows the pump unavailable and still shows 8,000 L. The manual inspection should appear in plan v4.
+2. Choose Report a problem on Home, then Pump stopped. Cancel once, then try again and confirm. Check that My farm shows the pump unavailable and still shows 8,000 L. The manual inspection should appear in plan v4.
 3. In My farm select Update resources and enter a new water total. Review the proposed change in Ask. Cancel to leave the balance untouched.
 4. Open a pending task. Inspect the requirements before marking it done. Completing a task debits the applicable simulated resources. If a task is infeasible, report it and request a new plan.
-5. Reload to check the conversation, pending approval, inbox and plan. The language switch changes controls and future responses. Previous replies and published task text remain in their original language.
+5. Reload to check the conversation, pending approval, inbox and plan. The language switch changes controls and future responses. The main screens show short localized summaries. Ask → Original replies preserves the last ten original messages, including replies in earlier languages.
 
 ## Scope
 
 - The app uses plain JavaScript, a manifest, service worker and a Three.js miniature. It caches static files only. If disconnected, refresh after reconnecting. A laptop loopback address cannot serve another device.
-- The local Python adapter runs one simulated farmer and a fixed Jaipur scenario. It serializes browser requests, relays messages through the pilot's internal WebSocket clients and emulated FIFO, and fetches Central's current state. It uses the shared PostgreSQL store, local worker and advisor. No browser credentials or private server keys are needed. The latest 80 conversation entries are displayed.
-- Ask uses the command parser. Try `weather`, `resources`, `water 1000 L`, `pump failed`, `what if the pump fails?` or `replan`. The default retrieval and selection are deterministic test doubles. The optional `--models` flag requires the verified artifacts described in [Phase 2](../PHASE2.md). It changes the advisor, not the chat parser.
+- The local Python adapter runs one simulated farmer and a fixed Jaipur scenario. It serializes browser requests, relays messages through the pilot's internal WebSocket clients and emulated FIFO, and fetches Central's current state. It uses the shared PostgreSQL store, local worker and advisor. No browser credentials or private server keys are needed. The adapter returns up to 80 conversation entries.
+- Exact commands use the command parser. For other messages the adapter runs verified Qwen2.5 1.5B locally to classify the request. Rules extract explicit quantities and require approval before resource writes. Try “How cold is it on my farm right now?” or “paani bas 1000 ltr he aur pump me dikkat he”. The PWA summarizes structured results. This supports a limited range of farm questions and can misunderstand ambiguous messages.
+- With `--models`, the Phase 4 advisor also uses MiniLM and Qwen on simulated evidence. The test harness limits evidence selection to 32 generations per session. Restarting resets the exercise. Without that flag the advisor uses the test selector. Chat uses the verified local model when installed, with a command fallback.
 - External notifications, operational agronomic evidence, live forecasts, multi-user sign-in and deployment require separate work. The simulated clock does not advance with the laptop clock.
 
 ## Browser check
 
-With the pilot running and Chrome installed, make Playwright Core available to Node and run `node frontend/check.cjs`. This checks installation eligibility, the inbox, layout at five widths in three languages, the offline shell and reconnection.
+With the pilot running and Chrome installed, make Playwright Core available to Node and run `node frontend/check.cjs --preview`. This checks installation eligibility, the inbox, layout at five widths in three languages, the offline shell and reconnection.
+
+## Device checks and release
+
+The bell offers an optional simulated browser notification. Only enable it on a device where you want a test. The open app can check the local inbox. Stop test alerts in the same menu. A browser permission grant alone cannot deliver alerts after the app closes.
+
+For a real deployment, serve the built static files over HTTPS, replace this single-account demonstration server with authenticated Central endpoints and connect the browser to the ticketed WebSocket. Implement browser PushManager opt-in, register the subscription with Central, store VAPID private keys on the server and implement push and unsubscribe handling in the service worker. Verify receipt on a real phone with the app closed. Central must use reviewed agricultural evidence and validated weather monitoring before operational use. Confirm the deployment destination and budget before provisioning AWS resources.
 
 ## Earlier frontend plan
 

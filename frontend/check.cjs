@@ -9,7 +9,7 @@ const assert=require('node:assert/strict')
  const p=await browser.newPage()
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto('http://127.0.0.1:4173/')
+ await p.goto('http://127.0.0.1:'+(process.argv.includes('--preview')?'4174':'4173')+'/')
  await p.waitForSelector('.go')
  await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  const debug=await browser.newCDPSession(p)
@@ -22,10 +22,17 @@ const assert=require('node:assert/strict')
    for(const tab of [0,1,2,3]){
     await p.click('nav [data-action=p'+tab+']')
     await p.waitForTimeout(100)
+    if(lang===0)assert(!/[\u0900-\u097f]/.test(await p.innerText('body')),'Unexpected Devanagari on English tab '+tab)
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),[width,lang,tab].join('/'))
    }
   }
  }
+ await p.click('nav [data-action=p0]')
+ await p.click('[data-action=problems]')
+ assert.equal(await p.locator('.choices button').count(),10)
+ await p.click('[data-action=issue-workers]')
+ await p.waitForSelector('#amount')
+ await p.click('[data-action=close]')
  await p.click('[data-action=info]')
  await p.waitForSelector('dialog article')
  await p.click('[data-action=close]')
