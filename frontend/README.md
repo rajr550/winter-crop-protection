@@ -4,7 +4,11 @@
 
 A farmer opening the app in the evening should be able to answer three questions in ten seconds. Is my field at risk? When? What should I do first?
 
-[Open the interactive preview](design/preview.html) in a browser. If reading on GitHub, first download the HTML file. It runs offline without installing anything. Jaipur, the warning, crops, tasks and resource values are fictional. Only the language preference can persist between visits.
+![The farm at dusk with a frost warning, three interactive field labels and illustrated bottom navigation](design/farm-desktop.png)
+
+**Current concept** — Open `FarmSaathi.html` in a browser. This single file includes the interactive 3D farm and runs offline. Drag the farm or use the arrow keys, tap Tomato or Wheat to open a task, or tap Water to check resources. The main plan button works without rotating the farm. Jaipur, the warning, crops, tasks and resource values are fictional. Only the language preference can persist between visits.
+
+**From a fresh checkout** — In `frontend/design`, run `npm ci` then `npm run build` to generate `../FarmSaathi.html`. The [source page](design/farm-view.html) also works directly with a still farm before the build. The [original flat preview](design/preview.html) remains available for comparison.
 
 **Try it** — Switch to मराठी or हिंदी at the top right. Open the plan, tap a task, then report a broken pump in Ask. Cancel once, then confirm. Check My farm to see that the pump changed and the water quantity stayed at 8,000 L. Reset restores the sample. Ask uses preset choices in this preview. Free typing, sign-in, live data and device notifications are planned.
 
@@ -14,11 +18,11 @@ Start with three large language choices in their own scripts, then sign-in. Exis
 
 Keep the language button visible at the **top right**, beside the alert bell. Show a globe and the current language name. Switching takes effect immediately, keeps the open screen, scroll position and unsent draft, and updates the saved preference when signed in. Leave original messages intact. Request future replies in the selected language. Have native speakers check the agricultural terms before the pilot.
 
-Use **four labelled tabs** along the bottom on phones and across the top on wider screens. Keep the order the same. The bell opens an inbox from any tab.
+Use **four illustrated, labelled tabs** in a floating dock at the bottom on both phones and larger screens. The bell opens an inbox from any tab.
 
 | Screen | First thing the farmer sees | Main interaction |
 | --- | --- | --- |
-| Home | Farm and village, current risk, local time window, last update and one large action | Open the latest plan. The next two tasks and resources follow below. |
+| Home | Farm and village, current risk, local time window and one large action | Open the latest plan or tap the field labels for tasks and resources. Add the last update when Central provides live data. |
 | My plan | Tasks in deadline order, each with a crop, plot, action, time and status | Open one task for steps and requirements. Choose “Done” or “I can’t do this”. |
 | Ask | Current alert conversation with simple example phrases | Type naturally or tap a common problem. Review proposed changes before confirming. |
 | My farm | Selected farm, plots, crops, water, equipment and workers | Switch farms or edit a resource. Show old and new values with units before saving. |
@@ -27,9 +31,9 @@ If there is no open conversation, explain when Ask becomes available and link to
 
 ## 2. Visual direction
 
-Use the preview’s illustrated fields and soft dawn light to make Home welcoming. Keep the sky clear behind the headline. Put detailed instructions on plain backgrounds. On larger screens, show tasks and resources side by side beneath the same warning.
+Let the farm fill the screen. Put the location directly in the sky and keep the frost warning legible beside the scene on desktop and above it on phones. Three.js draws a small farm with a turning windmill, crop rows, tractor and pond. The layout keeps the same labelled controls on a still image when WebGL is unavailable. Production should also offer a low-data option that skips loading the 3D engine.
 
-- Use warm ivory `#F6F7F1`, deep green text `#173A31` and green actions `#09634C`. Reserve rust `#923818` for warnings. Always pair status colours with words and an icon.
+- Use a lavender-to-apricot sky, plum text `#28213E`, warm ivory surfaces `#FFFBEF` and yellow highlights `#FFDB61`. Pair status colours with words and an icon. The sunset is decorative and does not represent live weather.
 - Use 17–18 px body text, generous Devanagari line spacing, system fonts with a local Noto Sans Devanagari fallback, and at least 48 × 48 px tap targets. Allow wrapping at 200% zoom.
 - Use short button feedback and gentle transitions. Respect reduced motion, support keyboard and screen readers, and keep the text composer above the mobile keyboard. Avoid autoplay, carousels and charts on Home.
 

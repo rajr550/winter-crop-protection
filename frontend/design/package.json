@@ -1,0 +1,11 @@
+{
+  "name": "farmsaathi-design-preview",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "three": "0.170.0"
+  }
+}

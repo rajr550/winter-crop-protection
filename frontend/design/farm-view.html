@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#baaaf3">
+<title>FarmSaathi · 3D farm preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173a31;--muted:#52675e;--green:#09634c;--line:#dbe3d9;--pale:#e3f2e8;--paper:#f6f7f1;--red:#923818}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.48 "Segoe UI",Nirmala UI,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,h3,strong,b{line-height:1.23}
+h1{font-size:clamp(34px,4.2vw,56px);letter-spacing:-.045em;line-height:1.08}
+h2{font-size:24px;letter-spacing:-.025em}h3{font-size:20px}
+small,.small{font-size:15px;color:var(--muted)}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:8px 12px;min-height:48px;border-radius:14px;font-weight:600;text-align:start;transition:background .16s,transform .16s}
+button:hover{background:#eff4ee}button:active{transform:scale(.98)}button:focus-visible{outline:3px solid #135ac7;outline-offset:3px}
+svg.ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bar,.tools,.line,.brand,nav,.sub,.meta,.actions{display:flex;align-items:center;gap:12px}
+.bar,.line{justify-content:space-between}.bar{min-height:82px}
+.tools{gap:7px}.lang,.outline{border:1px solid #c7d6cb;background:white}.tools .ico:last-child:not(:first-child){width:17px}
+.bell{position:relative;width:48px}.dot:after{content:"";position:absolute;top:8px;right:10px;width:9px;height:9px;border:2px solid white;background:#ce542a;border-radius:50%}
+.sub{gap:7px}.meta b{font-size:19px}
+.primary{background:var(--green);color:white;min-height:52px;padding:12px 23px;border-radius:14px}
+.primary:hover{background:#084a3a}
+.panel{border:1px solid var(--line);background:#fff;border-radius:23px;padding:20px 25px;box-shadow:0 3px 8px #142c2104;min-width:0}
+.link{color:var(--green);font-size:16px;min-height:48px;padding-inline:8px}
+.link .ico{width:17px}
+.task{width:100%;justify-content:flex-start;text-align:left;padding:18px 0;gap:14px;font-weight:400}
+.task+.task,.resource+.resource{border-top:1px solid #e6ece5;border-radius:0}
+.task>span:nth-child(2){display:grid;gap:5px;flex:1}.task b{font-size:19px}
+.task>.ico{color:var(--muted);width:18px}
+.crop,.tile{display:grid;place-items:center;width:57px;height:57px;background:#fff2e8;border-radius:17px;flex:none}
+.wheat{background:#fcf4d7}.crop svg{width:44px;height:44px}
+.tile{width:40px;height:40px;border-radius:12px;background:#e6f2f9;color:#156081}
+.pump{background:#e2f2e7;color:var(--green)}.workers{background:#f6eddb;color:#855918}
+.resource{padding:10px 0}.resource b{font-size:17px}.resource .sub{gap:12px}
+footer{display:flex;justify-content:space-between;align-items:center;padding-bottom:22px;gap:12px}
+footer button{font-size:15px;color:var(--green)}
+dialog{padding:22px 26px 28px;width:min(470px,94%);max-height:90dvh;color:inherit;background:white;border:0;border-radius:24px}
+dialog::backdrop{background:#0d291f66}dialog .line:first-child{margin-bottom:12px}
+dialog p{margin:14px 0}dialog .task{border-bottom:1px solid var(--line)}
+.choice{justify-content:space-between;display:flex;width:100%;min-height:56px;padding:12px 15px;border:1px solid var(--line);margin-top:10px}
+.selected,.choice:hover{background:var(--pale);border-color:var(--green);color:var(--green)}
+.stack{max-width:780px;margin:0 auto;display:grid;gap:18px}.stack h1{font-size:34px}
+.actions{margin-top:20px;flex-wrap:wrap}.actions button{flex:1}
+.note,.bubble{padding:16px 18px;background:#eef3ec;border-radius:15px;margin:15px 0}
+.bubble{width:fit-content;max-width:92%;border-bottom-left-radius:3px}.mine{margin-left:auto;background:#dff2e6;border-radius:16px 16px 3px 16px}
+.done{color:var(--green)}.warn{color:var(--red)}
+:lang(hi),:lang(mr){letter-spacing:normal;line-height:1.44}
+
+:root{--ink:#28213e;--green:#45309a;--muted:#574e6b;--line:#e8ded4;--pale:#ebe5ff;--red:#9e2719;--cream:#fffbef}
+body{min-height:100svh;color:var(--ink);background:#fbcba2;font:17px/1.42 "Segoe UI","Nirmala UI",sans-serif;isolation:isolate}
+[hidden]{display:none!important}
+.sky{position:fixed;inset:0;z-index:-3;background:radial-gradient(ellipse at 73% 43%,#ffeaa2 0,#ffe0a780 15%,transparent 39%),linear-gradient(172deg,#8f9ce8 0,#c6b8f3 20%,#ffbcb7 48%,#ffdb9c 72%,#ffc899)}
+.sky svg{position:absolute;width:100%;height:100%;inset:0}
+.sky .sun{position:absolute;top:17%;left:68%;background:#fff6bf;width:min(17vw,24vh);aspect-ratio:1;border-radius:50%;box-shadow:0 0 74px 25px #ffdc8e}
+.sky .haze{position:absolute;inset:0;background:linear-gradient(90deg,#ffdcc14a,transparent 49%)}
+.tools,.place{position:absolute;top:max(24px,4vh);z-index:5}
+.tools{right:4.5vw;gap:12px;display:flex;align-items:center}
+.place{left:4.5vw;display:flex;align-items:center;gap:10px}
+.place span{display:grid;line-height:1.18}
+.place b{font-size:21px;letter-spacing:-.035em}
+.place small{font-size:14px;color:#3d3456;font-weight:500}
+.place .ico{width:31px;height:33px;fill:#fff5cc;stroke-width:1.65}
+.tools button,.recenter{background:var(--cream);border:1px solid #fff9;box-shadow:0 3px 0 #674c8933,0 5px 15px #41377112;border-radius:60px;padding-inline:15px}
+.tools button:hover,.recenter:hover,.marker:hover span{background:#fff3b2}
+.tools .bell{padding:0}.dot:after{background:#f24738}
+nav{position:fixed;inset:auto auto max(26px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);background:#fffbef;box-shadow:0 5px 0 #93636c36,0 18px 35px #4f254a26,inset 0 0 0 2px #fff8;border-radius:36px;padding:8px;gap:6px;z-index:6;max-width:96vw;display:flex}
+nav button{font-size:17px;color:var(--ink);font-weight:650;gap:10px;padding:9px 19px;white-space:nowrap;border-radius:28px;min-height:56px}
+nav button:hover{background:#ffefd5}nav [aria-current]{background:#ffdb61;color:#362737;box-shadow:inset 0 -3px 0 #f6b83d}
+nav svg{width:32px;height:32px;filter:drop-shadow(0 2px 1px #83193922)}
+#main{width:100%;margin:auto;padding:0;min-height:100svh;display:grid;align-items:center;grid-template-columns:40% 60%;grid-template-rows:1fr;padding-block:108px 137px}
+#story{grid-column:1;grid-row:1;padding-left:clamp(30px,7.6vw,165px);position:relative;z-index:2;pointer-events:none}
+#story button,#story .stack{pointer-events:auto}
+.snow{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;color:#282b68}
+.snow svg{width:33px;height:33px;background:#f4f8ff;border-radius:50%;padding:4px;color:#383aa0}
+.headline{font-family:Georgia,serif;font-size:clamp(78px,min(9vw,14vh),153px);line-height:.88;letter-spacing:-.064em;margin:21px 0 34px -5px;font-weight:700}
+.headline em{display:block;position:relative;width:max-content;color:#51277d;font-size:.94em;letter-spacing:-.062em}
+.headline em:after{content:"";position:absolute;bottom:-.15em;left:4%;height:.1em;width:98%;border-top:.05em solid #fff6b4;border-radius:50%;transform:rotate(-4deg)}
+html:not([lang=en]) .headline{font:750 clamp(40px,4.5vw,82px)/1.28 "Nirmala UI",sans-serif;letter-spacing:0;margin-left:0}
+.when{font-weight:600;font-size:clamp(18px,1.52vw,24px);gap:9px}
+.primary{background:#392264;border-radius:40px;box-shadow:0 4px 0 #241047;min-height:52px;gap:14px}
+.primary:hover{background:#553288}.go{margin-top:28px;min-height:65px;padding:10px 13px 10px 26px;gap:28px;font-size:20px;font-weight:700}
+.go .ico{background:#ffdd59;color:#362349;width:42px;height:42px;border-radius:50%;padding:9px;transition:transform .2s}
+.go:hover .ico{transform:translateX(3px)}
+#world{position:relative;grid-area:1/2;width:min(100%,max(490px,calc((100svh - 245px)*1.333)),1180px);justify-self:center;transform:translateX(-3%);aspect-ratio:4/3;isolation:isolate;align-self:center}
+#world:before{content:"";position:absolute;left:13%;right:7%;top:68%;height:31%;background:radial-gradient(ellipse,#97344e85,transparent 70%);transform:rotate(8deg);filter:blur(9px);z-index:-1}
+canvas,#fallback{position:absolute;width:100%;height:100%;inset:0;touch-action:pan-y;cursor:grab;outline-offset:-12px}canvas:active{cursor:grabbing}
+#fallback{display:none}.staticFarm #fallback{display:block}.staticFarm .turn,.staticFarm canvas{display:none}
+.marker{position:absolute;transform:translate(-50%,-94%);min-width:48px;padding:6px 0 11px;z-index:2;white-space:nowrap;border-radius:25px}
+.marker span{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:30px;background:#fffcf2;box-shadow:0 3px 0 #76384043,0 6px 14px #52232646;font-size:16px;line-height:1.3;font-weight:700;transition:transform .18s}
+.marker:hover{background:transparent}.marker:hover span{transform:translateY(-3px)}
+.marker:active{transform:translate(-50%,-94%) scale(.98)}
+.marker:after{content:"";position:absolute;border:8px solid transparent;border-top-color:#fffcf2;bottom:-4px;left:calc(50% - 8px)}
+.marker i{width:10px;height:10px;border-radius:50%;background:var(--color);box-shadow:inset 0 -2px 0 #41252d2b}
+.marker .ico{width:17px;height:17px;color:#178552;stroke-width:3}
+[data-field="0"]{left:22%;top:53%;--color:#ef4524}
+[data-field="1"]{left:45%;top:62%;--color:#ffb000}
+[data-field="2"]{left:66%;top:74%;--color:#12a4ed}
+.turn{display:flex;gap:7px;align-items:center;justify-content:center;position:absolute;bottom:0;left:7%;font-size:14px;font-weight:600;color:#573955;pointer-events:none}
+.turn svg{width:26px;height:26px}
+footer{position:absolute;right:4.5vw;bottom:32px;padding:0}
+footer button{color:#4b3153;font-size:15px}
+body{position:relative}
+.deep #story{padding-left:4.5vw}.deep #world{width:94%;transform:translateX(0)}
+.stack{display:grid;gap:14px;padding:24px 26px;background:#fffbee;border-radius:32px;box-shadow:0 6px 0 #8c52632b,0 18px 42px #71446521}
+.stack h1{font:700 38px/1.15 Georgia,"Nirmala UI",serif;letter-spacing:-.045em}
+.stack .panel{border:none;box-shadow:none;padding:0;background:transparent;border-radius:0}
+.stack .panel+.panel{border-top:1px dashed #dcbf98;padding-top:15px}
+.stack .crop{background:#ffe3ce}.stack .wheat{background:#ffe997}
+.stack .note,.bubble{background:#ece8ff}.mine{background:#ffdf91}
+.stack .outline,.choice{background:#fffef9;border-color:#e4d7c4;border-radius:18px}
+.stack button:hover:not(.primary){background:#ffedb5}
+dialog{background:#fffbef;box-shadow:0 6px 0 #52355d44,0 19px 38px #36204138}
+dialog::backdrop{background:#21142b66;backdrop-filter:blur(4px)}
+@media(min-width:901px) and (max-width:1120px){
+ #story{padding-left:5vw}.stack{padding:20px}.task b{font-size:17px}.crop{width:45px;height:45px}
+ .marker span{font-size:15px;padding:7px 10px}.turn{left:3%;bottom:-4%}
+}
+@media(max-width:900px){
+ #main{display:flex;flex-direction:column;justify-content:center;padding:92px 0 103px;gap:4px}
+ .place,.tools{top:21px}.place{left:5vw}.tools{right:5vw}
+ nav{bottom:max(13px,env(safe-area-inset-bottom));width:min(96%,500px);padding:6px;gap:2px;border-radius:27px}
+ nav button{flex:1;flex-direction:column;gap:2px;padding:4px 0;font-size:14px;min-height:60px;border-radius:22px}
+ nav svg{width:29px;height:29px}
+ #story{width:min(91%,600px);padding:0;text-align:center}
+ .headline{font-size:clamp(46px,10.9vw,72px);margin:8px 0 20px;line-height:1}
+ .headline em{display:inline-block}
+ html:not([lang=en]) .headline{font-size:clamp(28px,7.5vw,48px);margin:8px 0 12px}
+ .when{justify-content:center;font-size:18px}.when .ico{width:20px;height:20px}
+ .go{margin-top:15px;min-height:52px;font-size:18px;padding:7px 10px 7px 21px;gap:20px}
+ .go .ico{width:35px;height:35px;padding:6px}
+ #world{width:min(100%,62vh,630px);transform:none;flex-shrink:0;margin-top:10px}
+ .deep #world{display:none}.deep #story{padding:0;text-align:left}
+ .deep #main{justify-content:flex-start;padding-bottom:160px}
+ .turn{bottom:-5%;font-size:13px;left:5%}
+ .marker span{font-size:14px;padding:6px 9px;gap:4px}
+ .marker i{width:8px;height:8px}
+ footer{display:none}.deep footer{display:flex;position:absolute;bottom:98px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+ .sky .sun{left:70%;top:35%;width:28vw}
+ .sky svg{height:75%;top:25%}
+ .sky use[href="#bird"],.sky use[href="#star"]{display:none}
+ .sky .haze{background:linear-gradient(#ffdab732,transparent 43%)}
+ .stack{padding:22px}.stack h1{font-size:30px}
+ .task b{font-size:17px}.task{padding:13px 0;gap:10px}.crop{width:49px;height:49px}.crop svg{width:40px;height:40px}
+ .stack h2{font-size:21px}
+}
+@media(max-width:550px){
+ .place{gap:5px;left:3.6vw}.place .ico{width:22px}.place b{font-size:16px}.place small{font-size:13px}
+ .tools{right:3.6vw;gap:7px}.tools button{padding:7px 10px;gap:6px;font-size:15px}.tools .ico{width:20px}
+ .snow{font-size:15px;gap:7px}.snow svg{width:28px;height:28px}
+ #main{padding-top:88px;padding-bottom:130px}
+ .sky svg{height:58%;top:42%}
+ .marker span{font-size:13px}.turn{bottom:-6%}
+ dialog{padding:18px}dialog .line h2{font-size:21px}
+}
+@media(max-width:375px){
+ .place .ico,.tools .ico:last-child:not(:first-child){display:none}
+ .place b{font-size:15px}.headline{font-size:12vw}
+ nav button{font-size:13px}.marker span{font-size:12px;padding:6px 7px}.when{font-size:16px}
+ .stack{padding:16px}.actions button{padding:9px 12px}.task small{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body>
+<div class="sky" aria-hidden="true">
+<div class="sun"></div>
+<svg viewBox="0 0 1440 940" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#fff6d8"/><stop offset="1" stop-color="#ffeadb" stop-opacity=".2"/></linearGradient>
+ <linearGradient id="distance" x2="0" y2="1"><stop stop-color="#da88ac"/><stop offset="1" stop-color="#ffca9b"/></linearGradient>
+ <linearGradient id="near" x2="0" y2="1"><stop stop-color="#a16aa4"/><stop offset="1" stop-color="#f49983"/></linearGradient>
+ <path id="c" fill="url(#cloud)" d="M0 94Q26 59 82 63C90 31 128 18 153 34C181 -31 276 -12 276 48Q317 35 341 67Q401 68 431 94Z"/>
+ <path id="star" d="M0 -13Q1 -1 10 0Q1 1 0 13Q-1 1 -10 0Q-1 -1 0 -13" fill="#fffad5"/>
+ <path id="bird" d="M0 0Q11 -3 18 8Q25 -5 39 -5" fill="none" stroke="#734a77" stroke-width="3.5" stroke-linecap="round"/>
+</defs>
+<g opacity=".84"><use href="#c" transform="translate(-186 175) scale(.98)"/><use href="#c" transform="translate(499 232) scale(.56)"/><use href="#c" x="1165" y="178"/><use href="#c" transform="translate(832 152) scale(.38)"/><use href="#c" transform="translate(258 132) scale(.3)"/></g>
+<use href="#star" x="412" y="89"/><use href="#star" x="572" y="158"/><use href="#star" x="1098" y="111"/><use href="#star" x="1303" y="324"/><use href="#star" x="82" y="412"/>
+<use href="#bird" x="666" y="151"/><use href="#bird" transform="translate(722 129) scale(.72)"/><use href="#bird" transform="translate(744 169) scale(.53)"/>
+<path fill="url(#distance)" opacity=".55" d="M0 648Q117 558 232 649Q353 719 520 630Q605 574 667 609Q769 637 897 565Q1001 542 1072 599Q1153 645 1261 558Q1362 465 1440 487V940H0Z"/>
+<path fill="url(#near)" opacity=".32" d="M0 649Q193 727 494 702Q864 606 960 648Q1200 751 1440 558V940H0Z"/>
+<path fill="#f69369" opacity=".28" d="M0 804Q329 719 694 772Q1078 842 1440 674V940H0Z"/>
+<path fill="#a95381" opacity=".19" d="M0 830Q298 710 830 847Q1161 899 1440 790V940H0Z"/>
+</svg><div class="haze"></div>
+</div>
+<div id="place" class="place"></div>
+<div class="tools" id="tools"></div>
+<main id="main">
+  <div id="story"></div>
+  <div id="world">
+    <img id="fallback" alt="" src="farm.webp">
+    <canvas id="farm3d" tabindex="0" role="img"></canvas>
+    <div id="pins"></div>
+  </div>
+</main>
+<nav></nav>
+<footer id="footer"></footer>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<script>
+const paths={
+leaf:'M12 21V11M12 17C5 17 3 13 3 8C9 8 12 11 12 17ZM12 12C12 6 15 3 22 3C22 9 18 12 12 12Z',
+home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',plan:'M9 5H5V21H19V5H15M9 3H15V7H9ZM8 14L11 17L16 11',
+chat:'M21 11C21 16 17 20 12 20L8 19L3 21L4 15C0 7 8 1 15 3Q21 5 21 11ZM8 10H16M8 14H13',
+farm:'M2 12Q15 12 22 22M2 16Q9 16 15 22M2 20L7 22M13 14Q17 12 22 12M18 17L22 16M4 9A5 5 0 0 1 14 9M9 1V2M18 5L16 6',
+globe:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M2 12H22M12 2Q4 12 12 22Q20 12 12 2',
+bell:'M9 20Q12 24 15 20M4 17Q6 14 6 10Q6 4 12 4Q18 4 18 10Q18 14 20 17ZM12 4V2',
+pin:'M12 22S4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
+time:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 14',
+down:'M6 9L12 15L18 9',next:'M9 6L15 12L9 18',right:'M4 12H20M14 6L20 12L14 18',close:'M6 6L18 18M6 18L18 6',
+alert:'M10 4Q12 1 14 4L22 18Q23 21 20 21H4Q1 21 2 18ZM12 9V13M12 17V17.2',
+ok:'M4 12L10 18L20 6',water:'M12 2S5 11 5 15A7 7 0 0 0 19 15Q19 11 12 2ZM9 15Q9 17 11 18',
+pump:'M4 21H20M6 21V10H15V21M4 10H17V6H6V10M10 6V3H18M15 12H21V16H19M9 14H12',
+workers:'M13 8A4 4 0 1 1 5 8A4 4 0 1 1 13 8M2 21V19Q2 15 9 15Q16 15 16 19V21M17 5Q23 8 17 12M19 15Q22 16 22 21',
+reset:'M4 11A8 8 0 1 1 6 18M4 4V11H11'}
+const icon=k=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const crops=[
+'<ellipse cx="23" cy="26" rx="17" ry="16" fill="#cb412e"/><ellipse cx="19" cy="25" rx="13" ry="14" fill="#f55b3a"/><path d="M21 14L10 9L19 10L20 3L24 10L34 8L27 14L30 20L22 16L13 20Z" fill="#307047"/><path d="M11 26Q11 22 15 20" fill="none" stroke="#ffb098" stroke-width="3" stroke-linecap="round"/>',
+'<g transform="rotate(26 22 22)"><path d="M22 10V45" stroke="#956314" stroke-width="3"/><path fill="#bf7816" d="M22 13Q14 8 22 0Q30 8 22 13"/>'+[10,18,26].map((y,i)=>'<g transform="translate(22 '+y+')"><path fill="#d6921e" d="M0 12Q-11 12 -10 0Q0 2 0 12"/><path fill="#edb436" d="M0 12Q11 12 10 0Q0 2 0 12"/></g>').join('')+'</g>']
+const crop=i=>'<span class="crop '+(i?'wheat':'')+'"><svg aria-hidden="true" viewBox="0 0 46 46">'+crops[i]+'</svg></span>'
+const languages=['English','हिन्दी','मराठी'],codes=['en','hi','mr']
+let l=0, page=0,modal='',done=[false,false],pump=true,litres=8000,asked='',prompt='',read=false,task=0
+try{l=Math.max(0,codes.indexOf(localStorage.getItem('previewLang')))}catch{}
+const t=(...a)=>a[l], $=id=>document.getElementById(id)
+const btn=(action,body,cls='',label='')=>'<button type="button" class="'+cls+'" data-act="'+action+'" '+(label?'aria-label="'+label+'"':'')+'>'+body+'</button>'
+const names=()=>[t('Home','होम','मुख्यपृष्ठ'),t('My plan','मेरी योजना','माझी योजना'),t('Ask','पूछें','विचारा'),t('My farm','मेरा खेत','माझे शेत')]
+const alerts=()=>t('Alerts','सूचनाएँ','सूचना')
+const lang=()=>t('Language','भाषा','भाषा')
+const loc=()=>t('Jaipur, Rajasthan','जयपुर, राजस्थान','जयपूर, राजस्थान')
+const tag=()=>t('Sample farm','नमूना खेत','नमुना शेत')
+const warning=()=>t('High frost risk','पाले का ज़्यादा खतरा','दवबिंदू गोठण्याचा मोठा धोका')
+const windowText=()=>t('2 am – 6 am tomorrow','कल सुबह 2 से 6 बजे तक','उद्या पहाटे 2 ते सकाळी 6')
+const count=()=>done.filter(x=>!x).length
+function tasks(){
+const a=pump?t('Check the pump','पंप जाँचें','पंप तपासा'):t('Check the spare covers','अतिरिक्त कवर जाँचें','जादा आच्छादने तपासा')
+return [a,t('Check available water','उपलब्ध पानी जाँचें','उपलब्ध पाणी तपासा')].map((title,i)=>btn('task'+i,crop(i)+'<span><b>'+title+'</b><small class="'+(done[i]?'done':'')+'">'+[t('Tomato','टमाटर','टोमॅटो'),t('Wheat','गेहूँ','गहू')][i]+' · '+(done[i]?t('Done','पूरा हुआ','पूर्ण'):t('By '+(7+i)+' pm','शाम '+(7+i)+' बजे तक','सायं. '+(7+i)+' पर्यंत'))+'</small></span>'+icon(done[i]?'ok':'next'),'task')).join('')
+}
+function resources(){
+return ['water','pump','workers'].map((key,i)=>'<div class="line resource"><span class="sub"><span class="tile '+key+'">'+icon(key)+'</span>'+[t('Water','पानी','पाणी'),t('Pump','पंप','पंप'),t('Workers','मज़दूर','कामगार')][i]+'</span><b class="'+(i===1&&!pump?'warn':'')+'">'+[litres.toLocaleString('en-IN')+t(' L',' लीटर',' लिटर'),pump?t('Working','चालू','चालू'):t('Broken','खराब','बंद'),'3'][i]+'</b></div>').join('')
+}
+const resourceTitle=()=>t('Farm resources','खेत के संसाधन','शेतातील साधने')
+function heading(title,link='',action=''){return '<div class="line"><h2>'+title+'</h2>'+(link?btn(action,link+icon('next'),'link'):'')+'</div>'}
+const navArt=[
+'<path fill="#f69c43" d="M7 20L23 6L39 20V40H7Z"/><path fill="#fff1c3" d="M7 20L21 9L31 20V40H7Z"/><path d="M4 21L21 6L41 21" stroke="#c4302c" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 19L21 4L41 19" stroke="#fa5a37" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path fill="#245983" d="M15 40V29a5 5 0 0 1 10 0v11"/><circle cx="21" cy="18" r="3" fill="#275987"/>',
+'<g transform="rotate(8 23 23)"><rect x="6" y="6" width="34" height="38" rx="7" fill="#8050ac"/><rect x="6" y="4" width="34" height="37" rx="7" fill="#ad79e4"/><rect x="10" y="8" width="26" height="29" rx="4" fill="#fff"/><rect x="15" y="1" width="16" height="11" rx="5" fill="#563486"/><path d="M15 24L21 30L31 18" fill="none" stroke="#179966" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/></g>',
+'<path fill="#157396" d="M5 21Q5 6 22 6H26Q43 6 43 21V25Q43 39 27 39H20L8 45L10 35Q5 32 5 21Z"/><rect x="4" y="5" width="38" height="30" rx="14" fill="#20bad2"/><path fill="#20bad2" d="M11 30L8 42L22 32"/><g fill="white"><circle cx="14" cy="20" r="3"/><circle cx="23" cy="20" r="3"/><circle cx="32" cy="20" r="3"/></g>',
+'<path fill="#147448" d="M22 37V22Q5 26 3 7Q24 5 24 21Q25 3 43 4Q45 24 26 25V37Z"/><path fill="#60c63a" d="M22 21Q5 22 3 6Z"/><path fill="#9ed940" d="M25 21Q25 3 43 3Z"/><ellipse cx="23" cy="38" rx="20" ry="6" fill="#97532d"/><path fill="#d48636" d="M3 37Q22 21 43 37Q22 43 3 37Z"/>'
+].map(s=>'<svg viewBox="0 0 46 46" aria-hidden="true">'+s+'</svg>')
+const snow='<svg viewBox="0 0 24 24" class="ico" aria-hidden="true">'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+' 12 12)" d="M12 12V2M9 4L12 7L15 4"/>').join('')+'</svg>'
+function home(){
+const title=t('Frost <em>tonight.</em>','आज रात पाले का खतरा','आज रात्री दव गोठू शकते')
+return '<div class="snow">'+snow+warning()+'</div><h1 class="headline">'+title+'</h1><p class="sub when">'+icon('time')+windowText()+'</p>'+btn('p1',t('View my plan','मेरी योजना देखें','माझी योजना पहा')+icon('right'),'primary go')
+}
+function markers(){
+const words=[t('Tomato','टमाटर','टोमॅटो'),t('Wheat','गेहूँ','गहू'),t('Water','पानी','पाणी')]
+const spin=t('Drag to turn','घुमाने के लिए खींचें','फिरवण्यासाठी ओढा')
+$('farm3d').setAttribute('aria-label',t('3D farm. Drag or use left and right arrows to rotate.','खेत का 3D दृश्य। घुमाने के लिए खींचें या तीर दबाएँ।','शेताचे 3D दृश्य. फिरवण्यासाठी ओढा किंवा बाण वापरा.'))
+return words.map((word,i)=>btn(i===2?'p3':'task'+i,'<span>'+(done[i]?icon('ok'):'<i></i>')+word+'</span>','marker',word+' · '+names()[i===2?3:1]).replace('<button ','<button data-field="'+i+'" ')).join('')+'<div class="turn" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M2 10Q2 6 9 6M15 6Q22 6 22 11Q22 16 4 16L8 12M4 16L8 20M12 3V10"/></svg>'+spin+'</div>'
+}
+const issue=()=>pump?t('My pump stopped working','मेरा पंप खराब हो गया है','माझा पंप बंद पडला आहे'):t('My pump is working again','मेरा पंप फिर चल रहा है','माझा पंप पुन्हा चालू आहे')
+const waterMsg=()=>litres===8000?t('Only 1,000 L of water left','सिर्फ़ 1,000 लीटर पानी बचा है','फक्त 1,000 लिटर पाणी उरले आहे'):t('Water is back to 8,000 L','अब 8,000 लीटर पानी है','आता 8,000 लिटर पाणी आहे')
+const hint=()=>t('These are sample tasks. Do not use them as farm advice.','ये उदाहरण हैं। इन्हें खेती की सलाह न मानें।','ही उदाहरणे आहेत. शेतीचा सल्ला म्हणून वापरू नका.')
+const updateChoices=()=>btn('pump',issue()+icon('next'),'choice')+btn('water',waterMsg()+icon('next'),'choice')
+const planTitle=()=>t('Tonight’s plan','आज रात की योजना','आज रातची योजना')
+function details(){
+let s='<div class="stack"><h1>'+[null,planTitle(),t('Ask FarmSaathi','FarmSaathi से पूछें','FarmSaathi ला विचारा'),names()[3]][page]+'</h1>'
+if(page===1) s+='<section class="panel"><div class="line"><h2>'+t('Tasks','काम','कामे')+'</h2><b>'+t(count()+' left',count()+' बाकी',count()+' बाकी')+'</b></div>'+tasks()+'<p class="note">'+hint()+'</p>'+btn('p2',icon('chat')+t('Report a problem','समस्या बताएँ','अडचण सांगा'),'outline')+'</section>'
+if(page===2)s+='<section class="panel"><p class="bubble">'+t('What changed on your farm?','आपके खेत में क्या बदला है?','तुमच्या शेतात काय बदलले?')+'</p>'+(asked?'<p class="bubble mine">'+asked[l]+'</p><p class="bubble">'+t('Sample farm updated. Check the plan again.','नमूना खेत अपडेट हो गया। योजना फिर से देखें।','नमुना शेत बदलले. योजना पुन्हा पहा.')+'</p>'+btn('p1',planTitle()+icon('right'),'primary'):'')+'<p class="small" style="margin-top:18px">'+t('Choose a sample message','एक नमूना संदेश चुनें','एक नमुना संदेश निवडा')+'</p>'+updateChoices()+'</section>'
+if(page===3)s+='<section class="panel">'+heading(t('My plots','मेरे खेत','माझे भूखंड'))+'<p class="sub" style="margin:20px 0">'+crop(0)+t('Tomato · 3 acres','टमाटर · 3 एकड़','टोमॅटो · 3 एकर')+'</p><p class="sub">'+crop(1)+t('Wheat · 4 acres','गेहूँ · 4 एकड़','गहू · 4 एकर')+'</p></section><section class="panel">'+heading(resourceTitle(),t('Update','बदलें','बदला'),'edit')+resources()+'</section>'
+return s+'</div>'
+}
+const sheet=$('sheet')
+function showDialog(type){
+modal=type
+let title='',body=''
+if(type==='language'){
+title='Language · भाषा'
+body=languages.map((x,i)=>btn('lang'+i,'<span lang="'+codes[i]+'">'+x+'</span>'+(i===l?icon('ok'):''),'choice '+(i===l?'selected':''))).join('')
+}else if(type==='alerts'){
+title=alerts()
+body='<p class="sub warn">'+icon('alert')+'<b>'+warning()+'</b></p><p>'+windowText()+'</p>'+btn('p1',planTitle()+icon('right'),'primary')
+}else if(type==='edit'){
+title=t('What changed?','क्या बदला है?','काय बदलले?')
+body=updateChoices()
+}else if(type==='confirm'){
+title=t('Save this change?','यह बदलाव सहेजें?','हा बदल जतन करायचा?')
+let diff=prompt==='pump'?(pump?t('Working → Broken','चालू → खराब','चालू → बंद'):t('Broken → Working','खराब → चालू','बंद → चालू')):(litres===8000?'8,000 → 1,000':'1,000 → 8,000')+t(' L',' लीटर',' लिटर')
+body='<p>'+(prompt==='pump'?issue():waterMsg())+'</p><p class="note"><b>'+diff+'</b></p><p>'+t('Everything else stays the same.','बाकी जानकारी नहीं बदलेगी।','इतर माहिती बदलणार नाही.')+'</p><div class="actions">'+btn('close',t('Cancel','रद्द करें','रद्द करा'),'outline')+btn('save',t('Save','सहेजें','जतन करा'),'primary')+'</div>'
+}else{
+title=planTitle()
+body=tasks().split('</button>')[task].replace(/^<button[^>]*>/,'<div class="task" style="display:flex;align-items:center">').replace(/<svg aria-hidden="true" class="ico".*$/,'')+'</div><p>'+hint()+'</p><div class="actions">'+btn('p2',t('Problem?','कोई समस्या?','अडचण?'),'outline')+btn('toggle',done[task]?t('Undo','वापस लें','मागे घ्या'):t('Mark done','पूरा हुआ','पूर्ण झाले'),'primary')+'</div>'
+}
+sheet.innerHTML='<div class="line"><h2 id="sheetTitle">'+title+'</h2>'+btn('close',icon('close'),'',t('Close','बंद करें','बंद करा'))+'</div>'+body
+if(!sheet.open)sheet.showModal()
+}
+function render(){
+document.documentElement.lang=codes[l]
+document.body.classList.toggle('deep',page!==0)
+$('place').innerHTML=icon('pin')+'<span><b>'+loc()+'</b><small>'+tag()+'</small></span>'
+document.querySelector('nav').innerHTML=names().map((name,i)=>btn('p'+i,navArt[i]+name).replace('<button ',i===page?'<button aria-current="page" ':'<button ')).join('')
+$('tools').innerHTML=btn('language',icon('globe')+languages[l]+icon('down'),'lang',lang()+' · '+languages[l])+btn('alerts',icon('bell'),'bell '+(read?'':'dot'),alerts())
+$('story').innerHTML=page===0?home():details()
+$('pins').innerHTML=markers()
+$('footer').innerHTML=btn('reset',icon('reset')+t('Reset preview','फिर से शुरू करें','पुन्हा सुरू करा'))
+window.reframe?.()
+}
+document.addEventListener('click',e=>{
+const el=e.target.closest('[data-act]')
+if(!el)return
+const a=el.dataset.act
+if(a==='language'||a==='edit')return showDialog(a)
+if(a==='alerts'){read=true;el.classList.remove('dot');return showDialog(a)}
+if(a.startsWith('task')){task=Number(a.at(-1));return showDialog('task')}
+if(['pump','water'].includes(a)){prompt=a;return showDialog('confirm')}
+if(sheet.open)sheet.close()
+if(a==='close')return
+if(a.startsWith('lang')){
+l=Number(a.at(-1));try{localStorage.setItem('previewLang',codes[l])}catch{}
+}else if(a==='save'){
+const prev=l
+asked=languages.map((_,i)=>{l=i;return prompt==='pump'?issue():waterMsg()})
+l=prev
+if(prompt==='pump'){pump=!pump;done[0]=false}else{litres=litres===8000?1000:8000;done[1]=false}
+page=2
+}else if(a==='toggle'){done[task]=!done[task]}
+else if(a==='reset'){page=0;done=[false,false];pump=true;litres=8000;asked='';read=false;window.reframe?.(true)}
+else if(/^p[0-3]$/.test(a)){page=Number(a[1])}
+render()
+if(a==='toggle')document.querySelector('[data-act="task'+task+'"]').focus({preventScroll:true})
+else if(a.startsWith('lang'))document.querySelector('.lang').focus({preventScroll:true})
+else {window.scrollTo(0,0);let h=document.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true})}
+})
+render()
+</script>
+<script src="farm.bundle.js" onerror="document.body.classList.add('staticFarm')"></script>
+</body>
+</html>
