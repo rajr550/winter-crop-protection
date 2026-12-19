@@ -1,4 +1,4 @@
-const key='farmsaathi-shell-v1'
+const key='farmsaathi-shell-v2'
 const files=['/','/index.html','/style.css','/app.js','/manifest.webmanifest','/192.png','/512.png','/farm.webp','/farm.bundle.js']
 self.addEventListener('install',event=>event.waitUntil(caches.open(key).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

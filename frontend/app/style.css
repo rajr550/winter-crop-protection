@@ -1,4 +1,24 @@
 *{box-sizing:border-box}
+.deep main{grid-template-columns:minmax(400px,48%) 1fr}
+.deep .list{overflow-wrap:anywhere}
+.list .line{padding:10px 0;font-size:16px}
+.list .go{margin-bottom:0}
+.unread button:last-child:after{content:'';position:absolute;right:6px;top:5px;width:10px;height:10px;border-radius:50%;background:#ccff75}
+article{margin:16px 0;padding:15px;border:1px solid var(--edge);border-radius:20px;background:#071a2080}
+summary{cursor:pointer;color:var(--lime);padding-top:12px}
+#log{max-height:32svh;overflow:auto;margin:14px 0;scrollbar-width:thin}
+.msg{padding:12px 15px;white-space:pre-line;border-radius:18px 18px 18px 4px;background:#19434a;margin:10px 6px 10px 0;font-size:16px}
+.mine{background:#caff86;color:#071a20;width:fit-content;margin-left:auto;border-radius:18px 18px 4px 18px}
+.success,[role=status]{padding:12px 0;color:var(--lime)}
+.list button{max-width:100%}
+dialog{overflow-wrap:anywhere}
+form{display:flex;gap:7px;margin-top:12px}
+input,select{min-width:0;flex:1;font:inherit;background:#071a20;color:white;border:1px solid #618283;padding:12px;border-radius:18px}
+#stock{flex-direction:column}
+.list form button{margin:0;background:var(--lime);color:#071a20}
+.list .chips button{font-size:14px;padding:6px 12px;margin-top:5px}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:920px){.deep main{justify-content:flex-start}}
 :root{color-scheme:dark;--lime:#ccff75;--muted:#abc5c7;--edge:#ffffff24}
 body{margin:0;background:radial-gradient(ellipse at 72% 46%,#196156 0,#0b3338 33%,transparent 61%),#071a20;color:#f3fff8;font:17px/1.48 "Segoe UI", "Nirmala UI",sans-serif;min-height:100svh}
 button{background:#ffffff0b;border:1px solid var(--edge);color:inherit;font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:9px 17px;border-radius:30px;cursor:pointer;transition:background .18s}

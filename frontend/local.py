@@ -1,56 +1,127 @@
-"""Loopback-only adapter for the three existing simulation services."""
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
-import mimetypes
-from pathlib import Path
-import sys
-from urllib.request import build_opener, ProxyHandler, Request
-from uuid import UUID
+"""Single-user, disposable Phase 4 PWA. No external services."""
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-sys.path[:0] = [str(ROOT), str(ROOT / "agentic-intelligence")]
-from agent.demo import Fixture, Service
-from intelligence.local_https import simulation_client
+import json
+import os
+import sys
+import threading
+import traceback
+from uuid import UUID
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+os.chdir(root / "central system")
+sys.path[:0] = [str(root), str(root / "agentic-intelligence"), os.getcwd()]
+from http.server import BaseHTTPRequestHandler
+
+HERE = root / "frontend"
+STATIC = {
+    "/": "index.html",
+    "/index.html": "index.html",
+    "/app.js": "app.js",
+    "/style.css": "style.css",
+    "/sw.js": "sw.js",
+    "/manifest.webmanifest": "manifest.webmanifest",
+    "/192.png": "192.png",
+    "/512.png": "512.png",
+}
+ASSETS = {url: HERE / "app" / name for url, name in STATIC.items()}
+ASSETS.update(
+    {"/farm.bundle.js": HERE / "design/farm.bundle.js", "/farm.webp": HERE / "design/farm.webp"}
+)
+
+
+for name in list(os.environ):
+    if name.startswith("AWS_") or name in {
+        "SSLKEYLOGFILE",
+        "DATABASE_URL",
+        "ADVISOR_DATABASE_URL",
+        "TEST_DATABASE_URL",
+        "ADVISOR_RETRIEVAL",
+        "ADVISOR_SIGNING_KEY",
+    }:
+        del os.environ[name]
+os.environ.update(HF_HUB_OFFLINE="1", AWS_EC2_METADATA_DISABLED="true")
+from phase4 import Joint, API, Measured
+from test_phase2 import Double
+from test_phase3 import checkpoint
 
 HOST = "127.0.0.1:4173"
-STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js",
-          "/style.css": "style.css", "/sw.js": "sw.js", "/manifest.webmanifest": "manifest.webmanifest",
-          "/192.png": "192.png", "/512.png": "512.png"}
-ASSETS = {url: HERE / "app" / name for url, name in STATIC.items()}
-ASSETS.update({"/farm.bundle.js": HERE/"design/farm.bundle.js", "/farm.webp": HERE/"design/farm.webp"})
+lock = threading.Lock()
+pending = None
+receipts = {}
 
-def snapshot():
-    token = json.loads((ROOT/"central system/.local/phase3-tokens.json").read_text())["A"]
-    http = build_opener(ProxyHandler({}))
-    def get(path):
-        req = Request("http://127.0.0.1:8002/api/v1/"+path, headers={"Authorization":"Bearer "+token})
-        with http.open(req, timeout=4) as response:
-            return json.load(response)["data"]
-    dash = get("dashboard")
-    farm = "farms/"+str(UUID(dash["farm_id"]))
-    incident = dash["frost"]
-    plan = get("incidents/"+str(UUID(incident["incident_id"]))+"/plan") if incident and dash["active_plan"] else None
-    if plan and plan["version"] != dash["active_plan"]["version"]:
-        raise ValueError("Plan changed")
-    return dict(dash=dash, farm=get(farm), resources=get(farm+"/resources"), risk=get(farm+"/risk"), plan=plan)
 
-def ask(data, lang, query):
-    # Separate disposable dialogue, seeded from S1. The fixture uses a relative simulation clock.
-    f = Fixture(lang=lang)
-    try:
-        if f.farm != data["dash"]["farm_id"] or data["dash"]["weather"]["source"] != "SIMULATION":
-            raise ValueError("Requires Phase 3 fixture")
-        f.data["resources"] = data["resources"]
-        f.data["weather"]["current"]["temperature_c"] = data["dash"]["weather"]["temperature_c"]
-        with simulation_client() as (client, key):
-            f.agent.advisor = Service(str(client.base_url), key, "advisor", client=client)
-            f.agent.process(f.event())
-            return f.chat(query)["content"]
-    finally:
-        f.db.db.close()
+def history():
+    messages = []
+    cursor = 0
+    while True:
+        batch = p.call(p.history + "?after_seq=" + str(cursor))
+        messages.extend(batch["items"])
+        if not batch["has_more"]:
+            return messages[-80:]
+        cursor = batch["next_seq"]
 
-class Handler(BaseHTTPRequestHandler):
+
+def state():
+    return dict(
+        dash=p.call(API + "/dashboard"),
+        farm=p.call(API + "/farms/" + p.farm),
+        resources=p.call(p.res),
+        risk=p.call(API + "/farms/" + p.farm + "/risk"),
+        plan=p.call(p.path),
+        notices=p.call(API + "/notifications")["items"],
+        messages=history(),
+        pending=pending,
+        model=models.model,
+    )
+
+
+def drain():
+    while p.sql(
+        "SELECT count(*) FROM outbox_events WHERE destination='SOCKET' AND state='PENDING'"
+    ):
+        p.sync("PLAN_UPDATED")
+
+
+def change(body, key):
+    global pending
+    action = body["action"]
+    if action == "ack":
+        p.call(API + "/notifications/" + str(UUID(body["id"])) + "/ack", "POST", {}, key=key)
+        return
+    if action == "task":
+        p.call(
+            API + "/tasks/" + str(UUID(body["id"])),
+            "PATCH",
+            dict(plan_version=body["version"], status=body["status"]),
+            key=key,
+        )
+        drain()
+        return
+    if action == "confirm":
+        if (
+            not pending
+            or body["id"] != pending["confirmation_id"]
+            or type(body["accepted"]) is not bool
+        ):
+            raise ValueError()
+        p.submit(body["id"], accepted=body["accepted"])
+    elif action == "chat" and not pending and body["lang"] in ("en", "hi", "mr"):
+        text = body["text"].strip()
+        if not 0 < len(text) <= 2000:
+            raise ValueError()
+        p.submit(text, body["lang"])
+    else:
+        raise ValueError()
+    reply = p.consume("USER_MESSAGE")
+    pending = reply if reply["type"] == "CONFIRMATION_REQUEST" else None
+    drain()
+    if p.sql("SELECT count(*) FROM outbox_events WHERE destination='SQS' AND state='PENDING'"):
+        p.consume("RESOURCE_UPDATED", reply=False)
+
+
+class App(BaseHTTPRequestHandler):
     def send(self, content, mime, code=200):
         self.send_response(code)
         self.send_header("Content-Type", mime)
@@ -60,28 +131,71 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    def valid(self):
+        return (
+            self.headers.get("Host") == HOST and self.headers.get("Sec-Fetch-Site") != "cross-site"
+        )
+
     def do_GET(self):
-        if self.headers.get("Host") != HOST or self.headers.get("Sec-Fetch-Site") == "cross-site":
+        if not self.valid():
             return self.send_error(403)
         if self.path in ASSETS:
             asset = ASSETS[self.path]
+            mime = {
+                ".js": "text/javascript",
+                ".png": "image/png",
+                ".webp": "image/webp",
+                ".html": "text/html",
+                ".webmanifest": "application/manifest+json",
+                ".css": "text/css",
+            }
             if not asset.is_file():
                 return self.send_error(404)
-            mime = {".js":"text/javascript",".webmanifest":"application/manifest+json",".webp":"image/webp"}.get(asset.suffix)
-            return self.send(asset.read_bytes(), mime or mimetypes.guess_type(asset.name)[0])
-        parts = self.path.split("/")
-        if self.path != "/snapshot" and not (len(parts)==4 and parts[1]=="ask" and
-                parts[2] in ("en","hi","mr") and parts[3] in ("resources","weather","guidance")):
+            return self.send(asset.read_bytes(), mime[asset.suffix])
+        if self.path != "/snapshot":
             return self.send_error(404)
+        self.respond(False)
+
+    def do_POST(self):
+        if (
+            not self.valid()
+            or self.headers.get("Origin") != "http://" + HOST
+            or self.path != "/action"
+            or self.headers.get("Content-Type") != "application/json"
+        ):
+            return self.send_error(403)
+        self.respond(True)
+
+    def respond(self, update):
         try:
-            result = snapshot()
-            if parts[1]=="ask":
-                result = {"answer":ask(result, parts[2], parts[3])}
-        except Exception as exc:
-            print("Local service unavailable", type(exc).__name__, flush=True)
-            return self.send(b'{}', "application/json", 503)
-        self.send(json.dumps(result).encode(), "application/json")
+            with lock:
+                if update:
+                    n = int(self.headers["Content-Length"])
+                    if not 0 < n <= 16384:
+                        raise ValueError()
+                    body = json.loads(self.rfile.read(n))
+                    key = str(UUID(body["key"]))
+                    if key not in receipts:
+                        change(body, key)
+                        receipts[key] = body
+                    elif receipts[key] != body:
+                        raise ValueError()
+                raw = json.dumps(state()).encode()
+        except Exception:
+            traceback.print_exc(limit=3)
+            return self.send(b"{}", "application/json", 409 if update else 503)
+        self.send(raw, "application/json")
+
 
 if __name__ == "__main__":
-    print("http://"+HOST, flush=True)
-    ThreadingHTTPServer(("127.0.0.1",4173),Handler).serve_forever()
+    if not __debug__:
+        raise RuntimeError("Phase 4 requires assertions enabled")
+    models = Measured() if "--models" in sys.argv else Double()
+    with ThreadingHTTPServer(("127.0.0.1", 4173), App) as server, Joint().running(models) as p:
+        checkpoint(p)
+        state()
+        print("http://" + HOST, flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

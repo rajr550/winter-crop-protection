@@ -1,36 +1,44 @@
-# FarmSaathi · Local farmer PWA
+# FarmSaathi · Integrated local PWA
 
-The current app is in [app](app). It uses browser JavaScript, CSS, a web app manifest and a service worker, plus the existing Three.js farm. The design folder also contains the earlier standalone prototypes. The React roadmap below is historical.
+This branch connects the farmer app to the [Phase 4 local simulation](../PHASE4.md). Use the app with fictional data only. No AWS account, real farmer information or field decisions are needed.
 
-## Run on this Windows laptop
+## Start on Windows
 
-Start from the repository root with the existing Python environments installed. Use the root environment for the agent and advisor and the separate Central environment for Phase 3. On a fresh checkout, follow the [root setup](../README.md) and [Central setup](../central%20system/README.md) first.
-
-In PowerShell, build the farm once per checkout or after edits to the 3D scene.
+Run these commands from the repository root for a fresh checkout. Use Windows x64, Node.js, uv and Python 3.12.
 
 ~~~powershell
+uv venv .venv-pwa --python 3.12
+uv pip install --python .venv-pwa/Scripts/python.exe -r requirements-phase2.txt
 npm.cmd ci --prefix frontend/design
 npm.cmd run build --prefix frontend/design
 ~~~
 
-In one terminal run Central and wait for PASS.
+For each session, run this single command. Stop any old PWA server on port 4173 first. There is no separate Phase 3 process.
 
 ~~~powershell
-Set-Location 'central system'
-.\.venv\Scripts\python.exe -m services.central.phase3 --serve
+.\.venv-pwa\Scripts\python.exe -X utf8 frontend/local.py
 ~~~
 
-In another terminal at the repository root run the PWA.
+Wait until the URL prints. Open [FarmSaathi](http://127.0.0.1:4173/) in Chrome. Use the install control in the address bar. Keep the terminal running. Ctrl+C stops the pilot. A restart creates a fresh disposable database and resets the farmer's actions.
 
-~~~powershell
-.\.venv\Scripts\python.exe -X utf8 frontend/local.py
-~~~
+## Try the shared workflow
 
-Open [FarmSaathi](http://127.0.0.1:4173/) in a regular Chrome window. Use the install control in the address bar or the browser menu. Keep both terminals running while using the app. Ctrl+C stops each service. This loopback build is for the laptop. Installing on a phone will require an accessible HTTPS deployment.
+1. Open the bell and mark the test warning read. View the initial pump task in My plan. The fixture starts at plan v3 and resource version 5.
+2. In Ask choose the pump change. Cancel once, then try again and confirm. Check that My farm shows the pump unavailable and still shows 8,000 L. The manual inspection should appear in plan v4.
+3. In My farm select Update resources and enter a new water total. Review the proposed change in Ask. Cancel to leave the balance untouched.
+4. Open a pending task. Inspect the requirements before marking it done. Completing a task debits the applicable simulated resources. If a task is infeasible, report it and request a new plan.
+5. Reload to check the conversation, pending approval, inbox and plan. The language switch changes controls and future responses. Previous replies and published task text remain in their original language.
 
-- Home, My plan and My farm read Central's simulated Jaipur farm via a read-only adapter. The server uses local demo account A. The dashboard refreshes every minute. Restart Central when the temporary login expires.
-- Ask starts a disposable Member 2 conversation with Member 3 over local HTTPS, copying the resource snapshot and temperature from Central. It uses its own simulated clock, catalogue and plan. There is no shared chat history, write-back, free-form LLM, cloud delivery or real farm advice.
-- Only the app shell and artwork are cached. When disconnected the app displays a server warning. Reconnect or refresh to read farm data again. Keep both services on loopback.
+## Scope
+
+- The app uses plain JavaScript, a manifest, service worker and a Three.js miniature. It caches static files only. If disconnected, refresh after reconnecting. A laptop loopback address cannot serve another device.
+- The local Python adapter runs one simulated farmer and a fixed Jaipur scenario. It serializes browser requests, relays messages through the pilot's internal WebSocket clients and emulated FIFO, and fetches Central's current state. It uses the shared PostgreSQL store, local worker and advisor. No browser credentials or private server keys are needed. The latest 80 conversation entries are displayed.
+- Ask uses the command parser. Try `weather`, `resources`, `water 1000 L`, `pump failed`, `what if the pump fails?` or `replan`. The default retrieval and selection are deterministic test doubles. The optional `--models` flag requires the verified artifacts described in [Phase 2](../PHASE2.md). It changes the advisor, not the chat parser.
+- External notifications, operational agronomic evidence, live forecasts, multi-user sign-in and deployment require separate work. The simulated clock does not advance with the laptop clock.
+
+## Browser check
+
+With the pilot running and Chrome installed, make Playwright Core available to Node and run `node frontend/check.cjs`. This checks installation eligibility, the inbox, layout at five widths in three languages, the offline shell and reconnection.
 
 ## Earlier frontend plan
 
