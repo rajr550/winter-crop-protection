@@ -17,9 +17,10 @@ def test_team_session_reuses_pair_without_bedrock(tmp_path):
     with isolated_aws() as session, patch('agent.aws_trial.time.sleep'):
         with pilot_queues(session, ACCOUNT, pilot) as first:
             url = first.url
-        with patch('pathlib.Path.home', return_value=tmp_path), patch('boto3.Session',return_value=session), patch.object(session.get_credentials(),'method','login'):
+        with patch('pathlib.Path.home', return_value=tmp_path), patch('boto3.Session',return_value=session), patch.object(session.get_credentials(),'method','login'), patch("frontend.hybrid.require_free_plan") as check:
             with connect(team=True) as (remote, binding):
                 assert remote is None and binding.url == url
+                check.assert_called_once_with(session, ACCOUNT)
             info.write_text(json.dumps(dict(account='0'*11+'1', pilot=pilot)))
             with pytest.raises(CloudDisabled), connect(team=True):
                 pytest.fail('Unexpected account accepted')

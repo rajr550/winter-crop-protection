@@ -4,6 +4,7 @@ import re
 from contextlib import contextmanager
 
 from agent.aws_runtime import CloudDisabled, verify_identity
+from agent.free_plan import require_free_plan
 from agent.aws_trial import pilot_queues, temporary_queues
 from agent.bedrock_trial import MODEL, REGION, SingleCall
 from agent.commands import Commands
@@ -98,10 +99,12 @@ def connect(*, private_file=False, pilot_id=None, team=False):
         if private_file or pilot_id:
             raise CloudDisabled("Do not combine team mode and personal settings.")
         s, account, pilot_id = team_session()
+        require_free_plan(s, account)
         with pilot_queues(s, account, pilot_id, existing_only=True) as binding:
             yield None, binding
         return
     s, account = session(private_file=private_file)
+    require_free_plan(s, account)
     runtime = s.client(
         "bedrock-runtime",
         region_name=REGION,

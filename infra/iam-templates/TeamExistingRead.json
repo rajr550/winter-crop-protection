@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "sqs:GetQueueUrl",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": [
+        "arn:aws:sqs:ap-south-1:ACCOUNT_ID:crop-trial-PILOT_ID-events.fifo",
+        "arn:aws:sqs:ap-south-1:ACCOUNT_ID:crop-trial-PILOT_ID-review.fifo"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "cloudformation:DescribeStacks",
+      "Resource": "arn:aws:cloudformation:us-east-1:ACCOUNT_ID:stack/farmsaathi-serverless/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetPolicy",
+        "lambda:GetFunctionUrlConfig"
+      ],
+      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:farmsaathi-api"
+    }
+  ]
+}
