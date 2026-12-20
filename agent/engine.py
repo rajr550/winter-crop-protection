@@ -251,7 +251,9 @@ class Turn:
                 if intent == "resources":
                     return self.reply(self.w.resource(self.res["resources"]))
                 if intent in ("help", "clarify"):
-                    return self.reply(self.w(intent))
+                    # A short, labelled general answer from the local model, when the router made one.
+                    general = getattr(self.agent.router, "general", None) if intent == "help" else None
+                    return self.reply(general or self.w(intent))
         return self.resolve(intent, topic)
 
     def resolve(self, intent, topic):
