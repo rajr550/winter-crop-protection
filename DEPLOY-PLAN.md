@@ -21,6 +21,31 @@ Browser ──HTTPS──> API Gateway HTTP API (nua4vmzjp7, $default route, add
 App settings (all optional; unset = original loopback-only behaviour): `FARMSAATHI_PUBLIC_ORIGIN`,
 `FARMSAATHI_ORIGIN_SECRET`, `FARMSAATHI_BIND`, `FARMSAATHI_BASIC_AUTH`.
 
+### Monitoring (CloudWatch) and management (Systems Manager)
+
+| Resource | What it does |
+| --- | --- |
+| IAM role / instance profile `farmsaathi-ec2` | `CloudWatchAgentServerPolicy` + `AmazonSSMManagedInstanceCore` on the instance |
+| CloudWatch agent | ships `/var/log/farmsaathi/app.log` → log group `/farmsaathi/app` (14 days) and syslog → `/farmsaathi/syslog` (7 days); custom metrics `FarmSaathi/mem_used_percent`, `disk_used_percent` |
+| API Gateway access logs | JSON per request → `/farmsaathi/apigateway` (14 days) |
+| Metric filter `app-errors` | counts `Traceback` lines in the app log → `FarmSaathi/AppErrors` |
+| Alarm `farmsaathi-ec2-auto-recover` | system status check fails 2 min → EC2 **recover** action |
+| Alarm `farmsaathi-ec2-auto-reboot` | instance status check fails 3 min → EC2 **reboot** action |
+| Alarm `farmsaathi-api-5xx` | ≥5 API 5xx in 5 min (dashboard only, no notification) |
+| Dashboard `FarmSaathi` | requests, errors, latency, CPU, memory/disk, app errors, alarms, recent requests, app log |
+| Systems Manager | instance is managed (`Online`), so Session Manager works without SSH |
+
+Approximate extra cost: under $3/month (custom metrics, a little log ingestion; the dashboard is within the free 3 dashboards).
+
+### CI (GitHub Actions)
+
+`.github/workflows/ci.yml` runs on every push and on pull requests to `main`: the worker and advisor
+unittest suite (108 tests), the Central pytest suite against embedded PostgreSQL (40 tests), and the
+frontend bundle build. Deploying is still manual (see "Day 2").
+
+Bedrock (Nova Micro) was tested on 2026-12-20: every model returns `Operation not allowed` / `NOT_AUTHORIZED`
+because of the same new-account restriction as CloudFront. Add Bedrock to the support case.
+
 Caddy was removed. CloudFront was blocked because the account needs verification (support case
 pending). Once verified, CloudFront can sit in front of the same EC2 port with the same secret header.
 
@@ -30,7 +55,8 @@ ssh -i $HOME\.ssh\farmsaathi-key.pem ubuntu@52.66.38.196
 
 If your home IP changes, update the SSH rule in the security group.
 
-Teardown additions: `aws apigatewayv2 delete-api --api-id nua4vmzjp7`.
+Teardown additions: `aws apigatewayv2 delete-api --api-id nua4vmzjp7`; delete the three alarms, the
+`FarmSaathi` dashboard, the `/farmsaathi/*` log groups, and the `farmsaathi-ec2` instance profile and role.
 
 Budget `farmsaathi-monthly`: $30/month on usage before credits (credits excluded, so alerts reflect real usage), emailing
 at 50%, 80% and 100% of actual spend and at 100% of forecast.
