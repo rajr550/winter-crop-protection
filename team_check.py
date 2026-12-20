@@ -1,4 +1,4 @@
-"""Read-only checks for the existing private pilot. No provisioning, polling or inference."""
+"""Read-only pilot checks and shared AWS CLI transport for explicit change-set requests."""
 
 import argparse
 import json
@@ -9,8 +9,14 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+REGION = "ap-south-1"
+PROFILE = "farm-team"
+STACK = "farmsaathi-mumbai"
+FUNCTION = "farmsaathi-api"
+ALIAS = "pilot"
 
-def aws(*args, region="ap-south-1", missing=False):
+
+def aws(*args, region=REGION, missing=False):
     binary = shutil.which("aws") or str(
         Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Amazon/AWSCLIV2/aws.exe"
     )
@@ -25,7 +31,7 @@ def aws(*args, region="ap-south-1", missing=False):
             binary,
             *args,
             "--profile",
-            "farm-team",
+            PROFILE,
             "--region",
             region,
             "--output",
@@ -37,6 +43,11 @@ def aws(*args, region="ap-south-1", missing=False):
         timeout=35,
     )
     if proc.returncode:
+        if args[:2] == ("freetier", "get-account-plan-state") and b"AccessDenied" in proc.stderr:
+            raise RuntimeError(
+                "Team identity verified. AWS denied freetier:GetAccountPlanState. "
+                "Ask the owner to attach TeamPlanRead.json. No service checks started."
+            )
         if missing and b"(ResourceNotFoundException)" in proc.stderr:
             return None
         raise RuntimeError("Check farm-team sign-in and permission for " + args[0] + " " + args[1])
@@ -45,11 +56,17 @@ def aws(*args, region="ap-south-1", missing=False):
 
 def check(existing=False, require_function=False):
     locator = Path.home() / "FarmSaathi-team.json"
-    if not locator.is_file():
-        raise RuntimeError("The shared FarmSaathi-team.json is missing from your home folder.")
-    data = json.loads(locator.read_text("utf-8-sig"))
-    account, pilot = data["account"], data["pilot"]
-    if not re.fullmatch("[0-9]{12}", account) or not re.fullmatch("[a-f0-9]{32}", pilot):
+    if locator.is_file() and (existing or not os.environ.get("CROP_AWS_ACCOUNT_ID")):
+        data = json.loads(locator.read_text("utf-8-sig"))
+        account, pilot = data["account"], data.get("pilot", "")
+    elif existing:
+        raise RuntimeError("Shared resource checks require FarmSaathi-team.json.")
+    else:
+        # Verify the account independently of the selected CLI profile.
+        account, pilot = os.environ.get("CROP_AWS_ACCOUNT_ID", ""), ""
+    if not re.fullmatch("[0-9]{12}", account):
+        raise RuntimeError("Set CROP_AWS_ACCOUNT_ID from the owner's sign-in URL.")
+    if existing and not re.fullmatch("[a-f0-9]{32}", pilot):
         raise RuntimeError("Invalid shared account or queue locator.")
     import configparser
 
@@ -75,8 +92,10 @@ def check(existing=False, require_function=False):
     ):
         raise RuntimeError("No verified active Free plan with over one hour left. Stay offline.")
     print("Verified team IAM identity and active Free plan. Expiry", expiry.date())
+    if require_function:
+        return check_function(account)
     if not existing:
-        return
+        return account
     for kind in ("events", "review"):
         name = f"crop-trial-{pilot}-{kind}.fifo"
         url = aws("sqs", "get-queue-url", "--queue-name", name)["QueueUrl"]
@@ -108,39 +127,42 @@ def check(existing=False, require_function=False):
             ):
                 raise RuntimeError("Unexpected event retry configuration.")
     print("Verified encrypted FIFO pair. No messages consumed.")
-    stack = aws(
-        "cloudformation",
-        "describe-stacks",
-        "--stack-name",
-        "farmsaathi-serverless",
-        region="us-east-1",
-    )["Stacks"][0]
+
+
+def stack_outputs(account):
+    stack = aws("cloudformation", "describe-stacks", "--stack-name", STACK)["Stacks"][0]
     outputs = {x["OutputKey"]: x["OutputValue"] for x in stack["Outputs"]}
     if (
-        outputs.get("State") != f"farmsaathi-state-{account}"
-        or outputs.get("ApiRole") != f"arn:aws:iam::{account}:role/farmsaathi-api"
-    ):
-        raise RuntimeError("Unexpected serverless stack outputs.")
-    print("Stack metadata", stack["StackStatus"])
-
-    def function(operation):
-        return aws(
-            "lambda",
-            operation,
-            "--function-name",
-            "farmsaathi-api",
-            region="us-east-1",
-            missing=True,
+        not stack["StackId"].startswith(f"arn:aws:cloudformation:{REGION}:{account}:stack/{STACK}/")
+        or stack["StackStatus"]
+        not in ("CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE")
+        or not outputs.get("State", "").startswith(STACK + "-state-")
+        or not outputs.get("ApiRole", "").startswith(
+            f"arn:aws:iam::{account}:role/{STACK}-ApiRole-"
         )
+    ):
+        raise RuntimeError("Unexpected Mumbai stack, status or outputs.")
+    return outputs
 
-    fn = function("get-function-configuration")
-    if fn is None:
-        if require_function:
-            raise RuntimeError("Private Lambda is missing. No deployment attempted.")
-        print("Lambda missing. No deployment attempted.")
-        return
-    if function("get-function-url-config") is not None or function("get-policy") is not None:
-        raise RuntimeError("Review the function URL or resource policy with the owner before use.")
+
+def check_function(account):
+    outputs = stack_outputs(account)
+    if "LiveVersion" not in outputs:
+        raise RuntimeError("Only the storage foundation exists. No function deployed.")
+
+    def function(operation, *extra):
+        return aws("lambda", operation, "--function-name", FUNCTION, *extra, missing=True)
+
+    fn = function("get-function-configuration", "--qualifier", ALIAS)
+    if not fn or fn.get("Version") != outputs["LiveVersion"]:
+        raise RuntimeError("Missing Lambda alias or version mismatch.")
+    for qualifier in ((), ("--qualifier", ALIAS)):
+        if any(
+            function(op, *qualifier) is not None for op in ("get-function-url-config", "get-policy")
+        ):
+            raise RuntimeError(
+                "Review the function URL or resource policy with the owner before use."
+            )
     if (
         fn.get("Role") != outputs["ApiRole"]
         or fn.get("Handler") != "frontend.pilot_api.handler"
@@ -157,9 +179,10 @@ def check(existing=False, require_function=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--existing", action="store_true")
+    parser.add_argument("--mumbai", action="store_true")
     args = parser.parse_args()
     try:
-        check(args.existing)
+        check(args.existing, args.mumbai)
     except RuntimeError as exc:
         parser.exit(1, str(exc) + "\n")
     except (OSError, ValueError, KeyError, TypeError, IndexError, subprocess.TimeoutExpired):

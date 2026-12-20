@@ -15,6 +15,42 @@ from agent.free_plan import require_free_plan
 from private_pilot import Bridge, HTTPServer, Local
 
 
+def test_denied_plan_read_has_specific_message(monkeypatch):
+    run = Mock(return_value=Mock(returncode=254, stderr=b"(AccessDeniedException) private ARN"))
+    monkeypatch.setattr(team_check.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="freetier:GetAccountPlanState") as error:
+        team_check.aws("freetier", "get-account-plan-state", region="us-east-1")
+    assert "private ARN" not in str(error.value)
+    run.assert_called_once()
+
+
+def test_plan_only_without_queue_locator(tmp_path, monkeypatch):
+    account = "2" * 12
+    arn = f"arn:aws:iam::{account}:user/FarmSaathi-Shiv"
+    (tmp_path / ".aws").mkdir()
+    (tmp_path / ".aws/config").write_text(f"[profile farm-team]\nlogin_session={arn}\n")
+    monkeypatch.setattr(team_check.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("CROP_AWS_ACCOUNT_ID", account)
+    fake = Mock(
+        side_effect=[
+            dict(Account=account, Arn=arn),
+            dict(
+                accountId=account,
+                accountPlanType="FREE",
+                accountPlanStatus="ACTIVE",
+                accountPlanExpirationDate=(
+                    datetime.now(timezone.utc) + timedelta(days=1)
+                ).isoformat(),
+            ),
+        ]
+    )
+    monkeypatch.setattr(team_check, "aws", fake)
+    team_check.check()
+    with pytest.raises(RuntimeError, match="FarmSaathi-team"):
+        team_check.check(existing=True)
+    assert fake.call_count == 2
+
+
 def test_plan_checks_before_resource_queries(tmp_path, monkeypatch):
     account = "1" * 12
     arn = f"arn:aws:iam::{account}:user/FarmSaathi-Shiv"

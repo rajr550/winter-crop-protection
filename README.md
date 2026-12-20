@@ -1,7 +1,7 @@
 # Winter Crop Protection
 
 **Team handoff** — [Start the integrated PWA and backend on Windows](TEAM-START.md).
-For the existing private AWS account, follow [the continuation guide](infra/TEAM-AWS.md).
+For the private Mumbai pilot, use the [build and release guide](infra/MUMBAI.md).
 Earlier phase documents describe historical experiments.
 
 Start with the [central backend](central%20system/README.md), [worker and advisor demo](#run-member-2-with-member-3) or [agricultural advisor](README-Member-3.md). The [three-service integration checklist](central%20system/INTEGRATION.md) tracks outstanding work on authentication, shared conversation storage and plan validation.

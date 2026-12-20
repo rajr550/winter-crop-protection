@@ -1,0 +1,104 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: FarmSaathi private Mumbai sample application
+Parameters:
+  Release:
+    Type: String
+    Default: ''
+    AllowedPattern: '^([a-f0-9]{64})?$'
+  CodeHash:
+    Type: String
+    Default: ''
+    AllowedPattern: '^([A-Za-z0-9+/]{43}=)?$'
+Rules:
+  MumbaiOnly:
+    Assertions:
+      - Assert: !Equals [!Ref 'AWS::Region', ap-south-1]
+        AssertDescription: Deploy only in Mumbai.
+      - Assert: !Or
+          - !And [!Equals [!Ref Release, ''], !Equals [!Ref CodeHash, '']]
+          - !And [!Not [!Equals [!Ref Release, '']], !Not [!Equals [!Ref CodeHash, '']]]
+        AssertDescription: Supply both code digests or neither.
+Conditions:
+  HasCode: !Not [!Equals [!Ref Release, '']]
+Resources:
+  State:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpiredSampleSessions
+            Status: Enabled
+            Prefix: sessions/
+            ExpirationInDays: 2
+  SessionsOnly:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: ['s3:GetObject', 's3:PutObject']
+            Resource: !Sub '${State.Arn}/sessions/*'
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      PermissionsBoundary: !Ref SessionsOnly
+      ManagedPolicyArns: [!Ref SessionsOnly]
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+  Api:
+    Type: AWS::Lambda::Function
+    Condition: HasCode
+    Properties:
+      FunctionName: farmsaathi-api
+      Architectures: [x86_64]
+      Handler: frontend.pilot_api.handler
+      Runtime: python3.12
+      MemorySize: 256
+      Timeout: 8
+      Environment:
+        Variables:
+          BUCKET: !Ref State
+      Role: !GetAtt ApiRole.Arn
+      Code:
+        S3Bucket: !Ref State
+        S3Key: !Sub 'releases/${Release}.zip'
+  Version:
+    Type: AWS::Lambda::Version
+    Condition: HasCode
+    Properties:
+      FunctionName: !Ref Api
+      CodeSha256: !Ref CodeHash
+  Pilot:
+    Type: AWS::Lambda::Alias
+    Condition: HasCode
+    Properties:
+      FunctionName: !Ref Api
+      FunctionVersion: !GetAtt Version.Version
+      Name: pilot
+Outputs:
+  State: {Value: !Ref State}
+  ApiRole: {Value: !GetAtt ApiRole.Arn}
+  LiveVersion:
+    Condition: HasCode
+    Value: !GetAtt Version.Version
+  ActiveRelease:
+    Condition: HasCode
+    Value: !Ref Release

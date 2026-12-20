@@ -1,4 +1,6 @@
 .localdeps/
+FarmSaathi-team.json
+FarmSaathi-private-policies/
 .venv/
 __pycache__/
 .env*

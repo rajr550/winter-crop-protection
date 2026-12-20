@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:farmsaathi-api"
+      "Resource": "arn:aws:lambda:ap-south-1:ACCOUNT_ID:function:farmsaathi-api:pilot"
     }
   ]
 }

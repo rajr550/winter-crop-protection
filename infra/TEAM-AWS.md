@@ -1,5 +1,8 @@
 # Continue the existing AWS account
 
+> Historical handoff only. The Mumbai branch uses [MUMBAI.md](MUMBAI.md).
+> Do not run these older provisioning commands for the Mumbai pilot.
+
 **Do not start another stack.** The application can run entirely locally using [TEAM-START.md](../TEAM-START.md). Use one shared AWS account, individual logins and one operator at a time for live queues. No public website, public function URL, API keys in files, AWS plan upgrade or unapproved spend. The target is USD 10–20 per month, not a guaranteed cap.
 
 ## One-time owner setup

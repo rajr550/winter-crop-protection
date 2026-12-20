@@ -17,7 +17,7 @@ from pathlib import Path
 from botocore.config import Config
 
 from agent.free_plan import require_free_plan
-from frontend.hybrid import team_session
+from team_check import ALIAS, FUNCTION, PROFILE, REGION, check
 
 PACKAGE = Path(__file__).resolve().parent / ".localdeps/farm-api.zip"
 ASSETS = {
@@ -36,7 +36,7 @@ ASSETS = {
 class Bridge:
     def __init__(self, client, account):
         self.client = client
-        self.function = f"arn:aws:lambda:us-east-1:{account}:function:farmsaathi-api"
+        self.function = f"arn:aws:lambda:{REGION}:{account}:function:{FUNCTION}:{ALIAS}"
         self.remaining = 60
         self.cookie = None
 
@@ -150,21 +150,25 @@ def main():
         parser.error(
             "Disabled. Verify team access, Free plan and private Lambda configuration first."
         )
-    from team_check import check
+    import boto3
 
-    expected, remote_hash = check(existing=True, require_function=True)
+    from agent.aws_runtime import verify_identity
+
+    expected, remote_hash = check(require_function=True)
     if base64.b64encode(hashlib.sha256(PACKAGE.read_bytes()).digest()).decode() != remote_hash:
         raise SystemExit("Deployed code differs from the local package. Review before connecting.")
     with zipfile.ZipFile(PACKAGE) as bundle, HTTPServer(("127.0.0.1", 0), Local) as server:
         for asset in ASSETS:
             bundle.getinfo("frontend/web/" + asset)
-        session, account, _ = team_session()
-        if account != expected:
-            raise SystemExit("Unexpected account.")
-        require_free_plan(session, account)
+        session = boto3.Session(profile_name=PROFILE, region_name=REGION)
+        creds = session.get_credentials()
+        if not creds or creds.method != "login":
+            raise SystemExit("Use temporary farm-team browser login.")
+        verify_identity(session, expected)
+        require_free_plan(session, expected)
         client = session.client(
             "lambda",
-            region_name="us-east-1",
+            region_name=REGION,
             config=Config(
                 ignore_configured_endpoint_urls=True,
                 retries={"total_max_attempts": 1},
@@ -172,7 +176,7 @@ def main():
                 read_timeout=12,
             ),
         )
-        server.bridge = Bridge(client, account)
+        server.bridge = Bridge(client, expected)
         server.bundle = bundle
         server.host = "127.0.0.1:" + str(server.server_port)
         server.token = secrets.token_hex(32)
