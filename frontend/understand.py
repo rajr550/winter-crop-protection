@@ -2,9 +2,21 @@
 
 import json
 import re
-import subprocess
+from collections import OrderedDict
+
 from agent.commands import Commands
 from agent.contracts import Decision
+from intelligence.retrieval.local_models import generate, parse
+
+# Common questions answered without the model: (pattern, topic). Checked only for questions,
+# after the exact command parser, so reported changes still go through interpret().
+QUICK = [
+    (r"how cold|temperature|temp\b|weather|thand|ठंड|ठंडी|तापमान|हवामान|थंडी|mausam|मौसम", "weather"),
+    (r"what (?:should|do|can) i do|next step|which (?:plot|field|task)|first|kya karu|plan|pehle|kaunsa kaam|kya kaam|योजना|काय करू|क्या करूँ|पहले|आधी", "plan"),
+    (r"frost|pala\b|paala|पाला|पाले|दंव|दव |cold wave|शीतलहर|danger|at risk|\brisk|\bsafe\b|damage|khatra|nuksan|खतरा|नुकसान|धोका", "risk"),
+    (r"how much|how many|kitna|kitni|kitne|किती|कितना|कितनी|left|remaining|bacha|बचा|शिल्लक", "resources"),
+]
+QUESTION = r"\?|\b(how|what|when|why|which|is|are|will|can|could|kitna|kitni|kab|kya|kaun|kaunsa|kaise|should)\b|कित|क्या|कब|कौन|कधी|काय|कोणत"
 
 TOPICS = [
     "weather",
@@ -51,8 +63,28 @@ class FarmRouter:
         self.calls = 0
         self.last = "plan"
         self.source = "commands"
+        self.cache = OrderedDict()
+
+    def quick(self, s):
+        if not re.search(QUESTION, s):
+            return None
+        for pattern, topic in QUICK:
+            if re.search(pattern, s):
+                return topic
+        return None
 
     def classify(self, text):
+        if text in self.cache:
+            self.cache.move_to_end(text)
+            self.source = "cache"
+            return self.cache[text]
+        topic = self._classify(text)
+        self.cache[text] = topic
+        if len(self.cache) > 256:
+            self.cache.popitem(last=False)
+        return topic
+
+    def _classify(self, text):
         schema = {
             "type": "object",
             "properties": {"topic": {"type": "string", "enum": TOPICS}},
@@ -70,38 +102,8 @@ class FarmRouter:
             + json.dumps(text, ensure_ascii=False)
             + "<|im_end|>\n<|im_start|>assistant\n"
         )
-        out = subprocess.run(
-            [
-                str(self.folder / "cpu/llama-completion.exe"),
-                "-m",
-                str(self.folder / "qwen.gguf"),
-                "--offline",
-                "--no-conversation",
-                "--no-display-prompt",
-                "--no-warmup",
-                "--no-escape",
-                "--temp",
-                "0",
-                "-c",
-                "2048",
-                "-t",
-                "4",
-                "-n",
-                "32",
-                "--json-schema",
-                json.dumps(schema),
-                "-p",
-                prompt,
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf8",
-            errors="replace",
-            timeout=40,
-            check=True,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
-        topic = json.loads(out.stdout.strip().removesuffix("[end of text]").strip())["topic"]
+        out = generate(self.folder, prompt, schema, tokens=32, context=2048, timeout=25)
+        topic = parse(out)["topic"]
         if topic not in TOPICS:
             raise ValueError()
         self.calls += 1
@@ -128,12 +130,17 @@ class FarmRouter:
         if resource_focus(s) and re.search(r"how much|how many|kitna|kitne|kitni|कित", s) and not re.search(r"need|require|should|चाहिए|पाहिजे", s):
             decision = Decision(intent="resources")
         if decision.intent == "clarify":
-            topic = "clarify"
-            if self.folder and len(s) <= 600:
+            topic = self.quick(s)
+            if topic:
+                self.source = "quick"
+            elif self.folder and len(s) <= 600:
                 try:
                     topic = self.classify(s)
-                except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                except Exception:  # model unavailable or slow: fall back to the safe parser
+                    topic = "clarify"
                     self.source = "fallback"
+            else:
+                topic = "clarify"
             decision = self.interpret(s, topic, history, lang)
             if decision.intent == "change" and re.search(r"\b(yesterday|tomorrow|maybe|might|would|had|need|want|require|if|shayad|chahiye|kal)\b|चाहिए|कल |काल |उद्या|पाहिजे", s):
                 decision = Decision(intent="clarify")
