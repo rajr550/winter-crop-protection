@@ -133,6 +133,7 @@ Resources:
   Execution:
     Type: AWS::IAM::Role
     Properties:
+      PermissionsBoundary: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/FarmSaathiTaskBoundary'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -153,6 +154,7 @@ Resources:
   WorkerRole:
     Type: AWS::IAM::Role
     Properties:
+      PermissionsBoundary: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/FarmSaathiTaskBoundary'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:

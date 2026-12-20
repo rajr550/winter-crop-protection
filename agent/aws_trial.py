@@ -163,7 +163,7 @@ def temporary_queues(session, account, *, run_id=None, retain=False):
 
 
 @contextmanager
-def pilot_queues(session, account, pilot_id):
+def pilot_queues(session, account, pilot_id, *, existing_only=False):
     """A dedicated pair for one synthetic pilot. Never purge existing messages."""
     from uuid import UUID
 
@@ -171,6 +171,8 @@ def pilot_queues(session, account, pilot_id):
     name = f"crop-trial-{run.hex}-events.fifo"
     sqs = client(session, "sqs")
     if absent(sqs, name):
+        if existing_only:
+            raise CloudDisabled("Shared pilot not found. No resources created.")
         with temporary_queues(session, account, run_id=run, retain=True) as binding:
             yield binding
         return

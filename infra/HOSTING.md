@@ -36,6 +36,10 @@ From the repository root, rebuild the browser bundle with npm ci and npm run bui
 4. Verify shared database migrations, pgvector, certificate verification, least-privilege grants, production worker compatibility with Phase 4 publication, signed internal calls, reviewed crop rules, real weather and notification opt-in. Local Qwen inference does not automatically become Bedrock inference.
 5. Confirm regional Bedrock model access, ACM certificates for the gateway and advisor names, a public Route 53 zone and an associated private zone for the advisor. Use a trusted certificate for each. Verify all container digests and scan results. This design has a single NAT, a single database instance and one Central task. It is a pilot without high availability.
 
+## Deployment prerequisites
+
+Create the customer-managed FarmSaathiTaskBoundary policy at the root IAM path before creating any task roles. The Central, worker and advisor stacks require it. Use a dedicated project account, the farmsaathi- stack prefix, us-east-1 and farmsaathi/ application secrets. This is separate from the Mumbai trial. DNS writes require separate authorization for the chosen records in the public and private zones.
+
 ## Staged deployment after approval
 
 Run `python infra/check_release.py` with PyYAML installed to check nested parameters offline.

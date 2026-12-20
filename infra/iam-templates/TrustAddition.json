@@ -1,0 +1,15 @@
+{
+  "Effect": "Allow",
+  "Principal": {
+    "AWS": [
+      "arn:aws:iam::ACCOUNT_ID:user/FarmSaathi-Atharva",
+      "arn:aws:iam::ACCOUNT_ID:user/FarmSaathi-Shiv"
+    ]
+  },
+  "Action": "sts:AssumeRole",
+  "Condition": {
+    "Bool": {
+      "aws:MultiFactorAuthPresent": "true"
+    }
+  }
+}

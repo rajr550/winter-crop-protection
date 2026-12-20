@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: FarmSaathi private sessions and limited Lambda role
+Resources:
+  State:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'farmsaathi-state-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: farmsaathi-api
+      PermissionsBoundary: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/FarmSaathiTaskBoundary'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SessionsOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${State.Arn}/sessions/*'
+Outputs:
+  State: {Value: !Ref State}
+  ApiRole: {Value: !GetAtt ApiRole.Arn}

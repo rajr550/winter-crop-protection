@@ -73,10 +73,34 @@ def session(*, private_file=False):
     return s, account
 
 
+def team_session():
+    """Explicit browser profile and out-of-repo, non-secret resource locator."""
+    import json
+    from pathlib import Path
+    import boto3
+
+    info = json.loads((Path.home() / "FarmSaathi-team.json").read_text(encoding="utf-8-sig"))
+    account, pilot = info["account"], info["pilot"]
+    if not re.fullmatch(r"[0-9]{12}", account) or not re.fullmatch(r"[a-f0-9]{32}", pilot):
+        raise CloudDisabled("Invalid team resource locator")
+    s = boto3.Session(profile_name="farm-team", region_name="ap-south-1")
+    if s.get_credentials().method not in ("login", "sso", "assume-role"):
+        raise CloudDisabled("Use an individual temporary farm-team session")
+    verify_identity(s, account)
+    return s, account, pilot
+
+
 @contextmanager
-def connect(*, private_file=False, pilot_id=None):
+def connect(*, private_file=False, pilot_id=None, team=False):
     from botocore.config import Config
 
+    if team:
+        if private_file or pilot_id:
+            raise CloudDisabled("Do not combine team mode and personal settings.")
+        s, account, pilot_id = team_session()
+        with pilot_queues(s, account, pilot_id, existing_only=True) as binding:
+            yield None, binding
+        return
     s, account = session(private_file=private_file)
     runtime = s.client(
         "bedrock-runtime",

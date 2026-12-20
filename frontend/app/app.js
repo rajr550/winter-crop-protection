@@ -20,7 +20,7 @@ const t=(...words)=>words[l]
 const esc=value=>String(value??'–').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(id,body,cls='')=>'<button data-action="'+id+'" class="'+cls+'">'+body+'</button>'
 const titles=()=>[t('Home','होम','मुख्यपृष्ठ'),t('My plan','मेरी योजना','माझी योजना'),t('Ask','पूछें','विचारा'),t('My farm','मेरा खेत','माझे शेत')]
-const sim=()=>data?.hybrid?t('AWS · Test farm','AWS · परीक्षण','AWS · चाचणी'):t('Local simulation','स्थानीय परीक्षण','स्थानिक चाचणी')
+const sim=()=>data?.hosted?t('Sample farm · 24h session','उदाहरण खेत · २४ घंटे','नमुना शेत · २४ तास'):data?.hybrid?t('AWS · Test farm','AWS · परीक्षण','AWS · चाचणी'):t('Local simulation','स्थानीय परीक्षण','स्थानिक चाचणी')
 const retry=()=>t('Refresh','फिर से देखें','पुन्हा पहा')
 const closeText=()=>t('Close','बंद करें','बंद करा')
 const unavailable=()=>t('Central unavailable','सर्वर उपलब्ध नहीं है','सर्व्हर उपलब्ध नाही')
@@ -39,6 +39,7 @@ function riskWindow(){
  return '<div class="time">'+icon('time')+stamp(risk.expected_start)+' – '+stamp(risk.expected_end,day)+' IST</div>'
 }
 function home(){
+ if(data.hosted)return pilotHome()
  const {weather:w,frost}=data.dash
  let heading=t('Risk unavailable','जोखिम अज्ञात','धोका अज्ञात')
  if(frost&&w&&!w.stale)heading=t('Frost <span>warning</span>','पाले की चेतावनी','दव गोठण्याचा इशारा')
@@ -58,6 +59,7 @@ const fieldName=k=>({pump_available:pump(),water_litres:names()[2]+' (L)',worker
 const value=v=>typeof v==='boolean'?available(v):typeof v==='number'?v.toLocaleString('en-IN'):esc(v)
 const fields=obj=>Object.entries(obj||{}).map(([k,v])=>row(fieldName(k),value(v))).join('')
 function plan(){
+ if(data.hosted)return pilotPlan()
  const p=data.plan
  if(!p)return '<p>'+t('No active plan','कोई योजना नहीं','सक्रिय योजना नाही')+'</p>'+button('p2',titles()[2])
  return (p.status==='SUPERSEDED'&&p.tasks.some(task=>task.status==='INFEASIBLE')?button('replan',t('Find another option','दूसरा विकल्प खोजें','दुसरा पर्याय शोधा'),'go'):'')+'<small>'+sim()+' · v'+esc(p.version)+'</small>'+p.tasks.map((task,i)=>{
@@ -117,6 +119,12 @@ function shortReply(){
  const original=data.messages.at(-1)
  const content=original?.content||''
  if(data.pending)return ''
+ if(data.hosted){
+  if(latest.intent==='weather')return pilotWeather()
+  if(latest.intent==='risk')return pilotWeather()+'<br>'+t('No verified plot risk.','खेत का खतरा सत्यापित नहीं है।','शेताचा धोका सत्यापित नाही.')
+  if(latest.intent==='confirmation'&&latest.accepted)return t('Saved for this session.','इस सत्र के लिए सहेजा।','या सत्रासाठी जतन केले.')+button('p3',titles()[3])
+  if(!latest.intent||['plan','guidance','replan','explain','reset'].includes(latest.intent))return t('Ask about weather or supplies. Try “How much water do I have?”','मौसम या साधनों के बारे में पूछें। जैसे “कितना पानी है?”','हवामान किंवा साधनांबद्दल विचारा. उदा. “किती पाणी आहे?”')+button('sources',pilotSources())
+ }
  if(latest.intent==='confirmation'&&!latest.accepted)return t('Cancelled. Nothing changed.','कोई बदलाव नहीं हुआ।','काहीही बदलले नाही.')
  if(latest.intent==='resources'){
   const stock=data.resources.resources,k=latest.focus
@@ -137,7 +145,7 @@ function shortReply(){
 const latestFallback=()=>data.latest?.source==='fallback'
 function ask(){
  const pending=data.pending
- const engine=data.hybrid?('SQS · '+(data.latest?.source==='qwen'?'Qwen 2.5 · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):latestFallback()?t('Bedrock unavailable','Bedrock उपलब्ध नहीं','Bedrock उपलब्ध नाही'):'Nova Micro · '+data.chat_calls+'/10')+'<br>'+t('Test only. Messages may go to AWS. Use fictional details.','केवल परीक्षण। AWS पर निजी जानकारी न भेजें।','फक्त चाचणी. AWS वर खासगी माहिती पाठवू नका.')):latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
+ const engine=data.team?t('AWS SQS · Local chat · Sample data only','AWS SQS · स्थानीय चैट · केवल उदाहरण','AWS SQS · स्थानिक संवाद · फक्त नमुना'):data.hosted?t('Sample data only · No personal details','केवल उदाहरण · निजी जानकारी न लिखें','फक्त नमुना · खासगी माहिती नको'):data.hybrid?('SQS · '+(data.latest?.source==='qwen'?'Qwen 2.5 · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):latestFallback()?t('Bedrock unavailable','Bedrock उपलब्ध नहीं','Bedrock उपलब्ध नाही'):'Nova Micro · '+data.chat_calls+'/10')+'<br>'+t('Test only. Messages may go to AWS. Use fictional details.','केवल परीक्षण। AWS पर निजी जानकारी न भेजें।','फक्त चाचणी. AWS वर खासगी माहिती पाठवू नका.')):latestFallback()?t('Command mode','कमांड मोड','कमांड मोड'):data.chat_model?esc(data.chat_model)+' · '+t('On this laptop','इस लैपटॉप पर','या लॅपटॉपवर'):t('Offline commands','ऑफ़लाइन कमांड','ऑफलाइन कमांड')
  const review=pending?'<article><b>'+t('Save this change?','बदलाव सहेजें?','बदल जतन करा?')+'</b>'+Object.entries(pending.change).map(([k,v])=>row(fieldName(k),value(data.resources.resources[k])+' → '+value(v))).join('')+button('accept',yes(),'go')+button('reject',no())+'</article>':''
  const previous=data.messages.filter(m=>m.type==='USER_MESSAGE'&&m.content).at(-1)
  const prompt=previous&&previous.language===codes[l]&&!(l===0&&/[\u0900-\u097f]/.test(previous.content))?'<div class="msg mine">'+esc(previous.content)+'</div>':''
@@ -250,6 +258,8 @@ document.addEventListener('click',async event=>{
  notice=''
  $('modal').close()
  if(id==='close')return
+ if(data?.hosted&&id==='sources')return modal(sourceChoices())
+ if(data?.hosted&&/^research[0-4]$/.test(id))return showResearch(+id.at(-1)).catch(()=>modal(button('sources',retry())))
  if(id==='lang')return modal(languages.map((x,i)=>button('l'+i,x)).join(''))
  if(id==='history')return modal('<h2>'+t('Original replies','मूल जवाब','मूळ उत्तरे')+'</h2>'+data.messages.filter(m=>m.content).slice(-10).reverse().map(m=>'<p lang="'+esc(m.language)+'">'+esc(m.content)+'</p>').join(''))
  if(id==='problems')return data.pending?(page=2,render()):modal(issuePicker())
@@ -291,7 +301,7 @@ window.addEventListener('beforeinstallprompt',e=>{install=e})
 window.addEventListener('appinstalled',()=>{install=null})
 window.addEventListener('online',refresh)
 window.addEventListener('offline',refresh)
-setInterval(()=>{if(!$('modal').open&&page!==2)refresh()
+setInterval(()=>{if(document.hidden)return;if(!$('modal').open&&page!==2)refresh()
  else if(!sending&&localStorage.getItem('alerts')==='on')localAlert()},60000)
 render();refresh()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')

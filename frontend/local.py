@@ -62,7 +62,8 @@ def verified_chat_model():
     return folder
 
 
-LIVE = "--aws-hybrid" in sys.argv
+TEAM = "--team-sqs" in sys.argv
+LIVE = "--aws-hybrid" in sys.argv or TEAM
 PORT = 4175 if LIVE else 4174 if "--preview" in sys.argv else 4173
 HOST = f"127.0.0.1:{PORT}"
 latest = {"intent": "plan"}
@@ -93,7 +94,8 @@ def state():
         messages=history(),
         pending=pending,
         model=models.model,
-        chat_model="Amazon Nova Micro" if LIVE else "Qwen2.5 1.5B" if router.folder else None,
+        chat_model=("Local router" if TEAM else "Amazon Nova Micro") if LIVE else "Qwen2.5 1.5B" if router.folder else None,
+        team=TEAM,
         hybrid=LIVE,
         chat_calls=router.calls,
         latest=latest,
@@ -235,9 +237,13 @@ if __name__ == "__main__":
 
             router, binding = stack.enter_context(connect(
                 private_file="--private-env" in sys.argv,
-                pilot_id=os.getenv("CROP_PILOT_ID"),
+                pilot_id=None if TEAM else os.getenv("CROP_PILOT_ID"),
+                team=TEAM,
             ))
-            router.backup = FarmRouter(verified_chat_model())
+            if TEAM:
+                router = FarmRouter(verified_chat_model())
+            else:
+                router.backup = FarmRouter(verified_chat_model())
         else:
             router = FarmRouter(verified_chat_model())
         p = stack.enter_context(Joint().running(models, queue_binding=binding))
@@ -251,6 +257,36 @@ if __name__ == "__main__":
         for consumer in p.consumers:
             consumer.router = router
         state()
+        if "--smoke" in sys.argv and not LIVE:
+            import urllib.request
+            from uuid import uuid4
+
+            run = threading.Thread(target=server.serve_forever, daemon=True)
+            run.start()
+            try:
+                base = "http://" + HOST
+                def request(path, body=None):
+                    payload = json.dumps(dict(body, key=str(uuid4()))).encode() if body else None
+                    req = urllib.request.Request(base+path, data=payload,
+                        headers={"Origin": base, "Content-Type":"application/json"})
+                    with urllib.request.urlopen(req, timeout=120) as response:
+                        return response.read()
+                for path in ASSETS:
+                    assert request(path)
+                before = json.loads(request("/snapshot"))
+                pending_update = json.loads(request("/action",dict(
+                    action="chat",text="paani bas 1000 ltr he aur pump me dikkat he",lang="en")))
+                assert pending_update["resources"] == before["resources"]
+                updated = json.loads(request("/action",dict(action="confirm",
+                    id=pending_update["pending"]["confirmation_id"],accepted=True)))
+                values = updated["resources"]["resources"]
+                assert values["water_litres"] == 1000 and values["pump_available"] is False
+                assert updated["plan"]["version"] > before["plan"]["version"]
+                print("PASS PWA assets, Central, conversation, approval, resources and replanning")
+            finally:
+                server.shutdown()
+                run.join()
+            sys.exit(0)
         print("http://" + HOST, flush=True)
         try:
             if LIVE:

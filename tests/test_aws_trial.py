@@ -49,6 +49,16 @@ class TrialTests(unittest.TestCase):
             cm.__enter__()
             self.addCleanup(cm.__exit__, None, None, None)
 
+    def test_team_cannot_provision_missing_pair(self):
+        from uuid import uuid4
+        from agent.aws_trial import pilot_queues
+        with isolated_aws() as session:
+            with self.assertRaises(CloudDisabled), pilot_queues(
+                session, ACCOUNT, uuid4().hex, existing_only=True
+            ):
+                self.fail("Missing pilot")
+            self.assertFalse(client(session, "sqs").list_queues().get("QueueUrls"))
+
     def test_reuse_empty_pilot_and_block_pending_events(self):
         from uuid import uuid4
         from agent.aws_trial import pilot_queues
