@@ -37,6 +37,25 @@ App settings (all optional; unset = original loopback-only behaviour): `FARMSAAT
 
 Approximate extra cost: under $3/month (custom metrics, a little log ingestion; the dashboard is within the free 3 dashboards).
 
+### Local models (no Bedrock needed)
+
+The account is on the AWS **Free plan**, so Bedrock is not authorised. The pinned local models run on the
+same EC2 instance instead, at no extra AWS cost:
+
+| Piece | Where |
+| --- | --- |
+| Qwen2.5 1.5B Instruct Q4_K_M (`qwen.gguf`) | served by `farmsaathi-llm.service` (llama.cpp b13494 `llama-server`, 127.0.0.1:8081, loaded once) |
+| MiniLM (`minilm.onnx`, `tokenizer.json`) | in-process (onnxruntime) for the advisor's evidence embeddings |
+| Files | `/opt/farmsaathi/.phase2-models/` (sha256-pinned in `local_models.py`; Linux llama.cpp binary added) |
+| App | `local.py --preview --models`, `FARMSAATHI_LLAMA_URL=http://127.0.0.1:8081` in `/etc/farmsaathi.env` |
+| Memory | 2 GB swap (`/swapfile`, swappiness 10) as headroom on the 2 GB t3.small |
+
+Chat answers flow: exact command parser → quick keyword fast path for common questions (weather, plan,
+frost risk, resources; ~0.3 s) → Qwen classification for anything else (~2–3 s, cached per message) →
+safe "please clarify" fallback if the model is slow or down. The advisor now selects evidence with
+MiniLM + Qwen instead of the test selector. If latency or memory becomes a problem, resize to
+t3.medium (4 GB, about +$16/month).
+
 ### CI (GitHub Actions)
 
 `.github/workflows/ci.yml` runs on every push and on pull requests to `main`: the worker and advisor

@@ -46,14 +46,14 @@ from phase4 import Joint, API, Measured
 from test_phase2 import Double
 from test_phase3 import checkpoint
 from understand import FarmRouter
-from intelligence.retrieval.local_models import FILES
+from intelligence.retrieval.local_models import BINARY, FILES
 import hashlib
 import hmac
 
 
 def verified_chat_model():
     folder = root / ".phase2-models"
-    for name in ("cpu/llama-completion.exe", "qwen.gguf"):
+    for name in (BINARY, "qwen.gguf"):
         path = folder / name
         if not path.is_file():
             return None
