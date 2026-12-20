@@ -13,6 +13,17 @@ from psycopg.types.json import Jsonb
 from sqlalchemy import create_engine, text
 
 
+EXE = ".exe" if sys.platform == "win32" else ""
+
+
+def pg_bin():
+    """Bundled pgserver binaries on Windows and Linux."""
+    import importlib.util
+
+    spec = importlib.util.find_spec("pgserver")
+    return Path(spec.origin).parent / "pginstall/bin"
+
+
 @contextmanager
 def local_db(folder):
     # Use bundled binaries directly to require password auth even on loopback.
@@ -20,11 +31,11 @@ def local_db(folder):
     folder.mkdir(parents=True, exist_ok=True)
     data = folder / "data"
     password = folder / "password"
-    binaries = Path(sys.prefix) / "Lib/site-packages/pgserver/pginstall/bin"
+    binaries = pg_bin()
 
     def run(name, *args):
         subprocess.run(
-            [binaries / (name + ".exe"), "-D", data, *args],
+            [binaries / (name + EXE), "-D", data, *args],
             check=True,
             stdout=subprocess.DEVNULL,
         )
