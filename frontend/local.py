@@ -48,6 +48,7 @@ from test_phase3 import checkpoint
 from understand import FarmRouter
 from intelligence.retrieval.local_models import FILES
 import hashlib
+import hmac
 
 
 def verified_chat_model():
@@ -65,6 +66,22 @@ def verified_chat_model():
 LIVE = "--aws-hybrid" in sys.argv
 PORT = 4175 if LIVE else 4174 if "--preview" in sys.argv else 4173
 HOST = f"127.0.0.1:{PORT}"
+# Optional hosting behind an AWS front door (API Gateway / CloudFront), e.g.
+# FARMSAATHI_PUBLIC_ORIGIN=https://abc123.execute-api.ap-south-1.amazonaws.com.
+# The front door adds X-Origin-Verify: <FARMSAATHI_ORIGIN_SECRET>; that header replaces the
+# loopback Host check. FARMSAATHI_BASIC_AUTH=user:password adds a browser password prompt.
+# With none of these set, the loopback-only behaviour above is unchanged.
+PUBLIC_ORIGIN = os.environ.get("FARMSAATHI_PUBLIC_ORIGIN", "").rstrip("/")
+ORIGIN = PUBLIC_ORIGIN or "http://" + HOST
+ORIGIN_SECRET = os.environ.get("FARMSAATHI_ORIGIN_SECRET", "")
+BIND = os.environ.get("FARMSAATHI_BIND", "127.0.0.1")
+BASIC_AUTH = os.environ.get("FARMSAATHI_BASIC_AUTH", "")
+if PUBLIC_ORIGIN and not ORIGIN_SECRET:
+    raise RuntimeError("FARMSAATHI_ORIGIN_SECRET is required with FARMSAATHI_PUBLIC_ORIGIN")
+if BASIC_AUTH:
+    import base64
+
+    BASIC_AUTH = "Basic " + base64.b64encode(BASIC_AUTH.encode()).decode()
 latest = {"intent": "plan"}
 lock = threading.Lock()
 pending = None
@@ -165,13 +182,29 @@ class App(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def valid(self):
-        return (
-            self.headers.get("Host") == HOST and self.headers.get("Sec-Fetch-Site") != "cross-site"
-        )
+        if self.headers.get("Sec-Fetch-Site") == "cross-site":
+            return False
+        if ORIGIN_SECRET:
+            return hmac.compare_digest(self.headers.get("X-Origin-Verify", ""), ORIGIN_SECRET)
+        return self.headers.get("Host") == HOST
+
+    def authorized(self):
+        if not BASIC_AUTH or hmac.compare_digest(
+            self.headers.get("Authorization", ""), BASIC_AUTH
+        ):
+            return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="FarmSaathi", charset="UTF-8"')
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
 
     def do_GET(self):
         if not self.valid():
             return self.send_error(403)
+        if not self.authorized():
+            return
         if self.path in ASSETS:
             asset = ASSETS[self.path]
             mime = {
@@ -192,11 +225,13 @@ class App(BaseHTTPRequestHandler):
     def do_POST(self):
         if (
             not self.valid()
-            or self.headers.get("Origin") != "http://" + HOST
+            or self.headers.get("Origin") != ORIGIN
             or self.path != "/action"
             or self.headers.get("Content-Type") != "application/json"
         ):
             return self.send_error(403)
+        if not self.authorized():
+            return
         self.respond(True)
 
     def respond(self, update):
@@ -228,7 +263,7 @@ if __name__ == "__main__":
     from time import monotonic
 
     with ExitStack() as stack:
-        server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", PORT), App))
+        server = stack.enter_context(ThreadingHTTPServer((BIND, PORT), App))
         binding = None
         if LIVE:
             from hybrid import connect
