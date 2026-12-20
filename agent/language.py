@@ -7,9 +7,13 @@ COPY = {
     "profile": ("Language and area", "भाषा और क्षेत्र", "भाषा व परिसर"),
     "acres": ("acres", "एकड़", "एकर"),
     "help": (
-        "Ask about risk, resources or your plan. Try 'water 2000, workers 2', 'why 1', 'cheaper' or 'task 1 failed'.",
-        "मौसम, जोखिम, संसाधन या योजना पूछें। जैसे 'पानी 2000, मजदूर 2' या 'सस्ता विकल्प'।",
-        "हवामान, धोका, साधने किंवा योजना विचारा. उदा. 'पाणी 2000, कामगार 2' किंवा 'स्वस्त पर्याय'.",
+        "I can help with the weather, frost risk, your plan and tasks, and your water, workers, pump, power "
+        "and budget. Try “Will frost come tonight?”, “What should I do first?”, “How much water is left?” "
+        "or report a change like 'water 2000, workers 2' or 'task 1 failed'.",
+        "मैं मौसम, पाले का खतरा, योजना और काम, और पानी, मजदूर, पंप, बिजली व बजट में मदद कर सकता हूँ। "
+        "जैसे: “आज रात पाला पड़ेगा?”, “पहले क्या करूँ?”, “कितना पानी बचा है?” या 'पानी 2000, मजदूर 2'।",
+        "मी हवामान, दंवाचा धोका, योजना व कामे, आणि पाणी, कामगार, पंप, वीज व बजेट याबद्दल मदत करू शकतो. "
+        "उदा. “आज रात्री दंव पडेल का?”, “आधी काय करू?”, “किती पाणी शिल्लक आहे?” किंवा 'पाणी 2000, कामगार 2'.",
     ),
     "unavailable": (
         "The assistant is temporarily unavailable. Please try again.",
