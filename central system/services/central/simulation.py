@@ -1,13 +1,27 @@
 """Fixed Jaipur test input. No temperature here is an agronomic threshold."""
 
-from datetime import UTC, datetime
+import os
+from datetime import UTC, datetime, time, timedelta, timezone
 
 from . import domain as d
 from .database import query
 from .demo import seed, uid
 from .weather import FIELDS, HOUR
 
-START = datetime.fromisoformat("2026-12-18T18:00:00+05:30")
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def scenario_start():
+    """18:00 IST on the scenario day. Tests keep the fixed day; a deployment may set
+    FARMSAATHI_SCENARIO_DATE=today (or YYYY-MM-DD) so the demo shows the current date."""
+    day = os.environ.get("FARMSAATHI_SCENARIO_DATE", "").strip()
+    if not day:
+        return datetime.fromisoformat("2026-12-18T18:00:00+05:30")
+    date = datetime.now(IST).date() if day == "today" else datetime.fromisoformat(day).date()
+    return datetime.combine(date, time(18), IST)
+
+
+START = scenario_start()
 
 
 def setup(c):
