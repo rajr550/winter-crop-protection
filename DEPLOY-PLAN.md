@@ -49,6 +49,7 @@ same EC2 instance instead, at no extra AWS cost:
 | Files | `/opt/farmsaathi/.phase2-models/` (sha256-pinned in `local_models.py`; Linux llama.cpp binary added) |
 | App | `local.py --preview --models`, `FARMSAATHI_LLAMA_URL=http://127.0.0.1:8081` in `/etc/farmsaathi.env` |
 | Memory | 2 GB swap (`/swapfile`, swappiness 10) as headroom on the 2 GB t3.small |
+| Database | embedded PostgreSQL + pgvector (`pgserver`), a fresh throwaway database per run (restart = demo farm reset); `farmsaathi.service.d/cleanup.conf` removes old `central system/tmp*` folders on start |
 
 Chat answers flow: exact command parser → quick keyword fast path for common questions (weather, plan,
 frost risk, resources; ~0.3 s) → Qwen classification for anything else (~2–3 s, cached per message) →

@@ -12,11 +12,11 @@ from intelligence.retrieval.local_models import generate, parse
 # after the exact command parser, so reported changes still go through interpret().
 QUICK = [
     (r"how cold|temperature|temp\b|weather|thand|ठंड|ठंडी|तापमान|हवामान|थंडी|mausam|मौसम", "weather"),
-    (r"what (?:should|do|can) i do|next step|which (?:plot|field|task)|first|kya karu|plan|pehle|kaunsa kaam|kya kaam|योजना|काय करू|क्या करूँ|पहले|आधी", "plan"),
-    (r"frost|pala\b|paala|पाला|पाले|दंव|दव |cold wave|शीतलहर|danger|at risk|\brisk|\bsafe\b|damage|khatra|nuksan|खतरा|नुकसान|धोका", "risk"),
+    (r"what (?:should|do|can) i do|next step|which (?:plot|field|task)|first|(?:shall|should) i (?:water|irrigate|cover|protect|start)|kya karu|plan|pehle|kaunsa kaam|kya kaam|योजना|काय करू|क्या करूँ|पहले|आधी", "plan"),
+    (r"frost|pala\b|paala|पाला|पाले|दंव|दव |cold wave|शीतलहर|danger|at risk|\brisk|\bsafe\b|\bok\b|okay|\bfine\b|damage|khatra|nuksan|खतरा|नुकसान|धोका", "risk"),
     (r"how much|how many|kitna|kitni|kitne|किती|कितना|कितनी|left|remaining|bacha|बचा|शिल्लक", "resources"),
 ]
-QUESTION = r"\?|\b(how|what|when|why|which|is|are|will|can|could|kitna|kitni|kab|kya|kaun|kaunsa|kaise|should)\b|कित|क्या|कब|कौन|कधी|काय|कोणत"
+QUESTION = r"\?|\b(how|what|when|why|which|is|are|will|can|could|kitna|kitni|kab|kya|kaun|kaunsa|kaise|should|shall|do|does)\b|कित|क्या|कब|कौन|कधी|काय|कोणत"
 
 TOPICS = [
     "weather",
@@ -144,6 +144,10 @@ class FarmRouter:
             decision = self.interpret(s, topic, history, lang)
             if decision.intent == "change" and re.search(r"\b(yesterday|tomorrow|maybe|might|would|had|need|want|require|if|shayad|chahiye|kal)\b|चाहिए|कल |काल |उद्या|पाहिजे", s):
                 decision = Decision(intent="clarify")
+        if decision.intent == "clarify" and not resource_focus(s) and not re.search(r"\d", s):
+            # Not a resource report we could half-read: show what the assistant can answer
+            # instead of asking for amounts and units.
+            decision = Decision(intent="help")
         self.last = decision.intent
         return decision
 
